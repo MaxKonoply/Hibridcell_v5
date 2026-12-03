@@ -1,0 +1,12 @@
+import fs from 'node:fs/promises';
+import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import * as THREE from 'three';
+globalThis.self=globalThis;globalThis.createImageBitmap=async()=>({width:1,height:1,close(){}});globalThis.ProgressEvent=class {constructor(type,args){Object.assign(this,args);}};
+const bytes=await fs.readFile('public/car-options/porsche-911-carrera.glb');
+const gltf=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
+gltf.scene.rotation.y=Math.PI/2;gltf.scene.updateMatrixWorld(true);
+let box=new THREE.Box3().setFromObject(gltf.scene),size=box.getSize(new THREE.Vector3());
+gltf.scene.scale.multiplyScalar(4.52/size.x);gltf.scene.updateMatrixWorld(true);box.setFromObject(gltf.scene);const c=box.getCenter(new THREE.Vector3());gltf.scene.position.sub(new THREE.Vector3(c.x,box.min.y,c.z));gltf.scene.updateMatrixWorld(true);
+console.log('bounds',new THREE.Box3().setFromObject(gltf.scene));
+gltf.scene.traverse(o=>{if(o.isMesh){const b=new THREE.Box3().setFromObject(o),c=b.getCenter(new THREE.Vector3()),s=b.getSize(new THREE.Vector3());console.log(o.name,o.material.name,'center',c.toArray().map(n=>n.toFixed(3)),'size',s.toArray().map(n=>n.toFixed(3)));}});

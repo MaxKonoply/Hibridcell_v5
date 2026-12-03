@@ -1,0 +1,44 @@
+.weather-panel{display:grid;gap:16px}.weather-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.weather-options button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-height:70px;padding:10px 4px;border:1px solid var(--border,rgba(80,85,95,.15));border-radius:16px;background:rgba(255,255,255,.5);color:inherit;font:inherit;font-size:12px;cursor:pointer;transition:background .18s,border-color .18s}.weather-options button[aria-pressed=true]{background:rgba(70,95,110,.12);border-color:rgba(70,95,110,.45)}.weather-options button:focus-visible{outline:2px solid #52788e;outline-offset:2px}.weather-actions{display:grid;gap:8px}.weather-result{padding-top:14px;border-top:1px solid rgba(80,85,95,.14)}.weather-result h3{font-size:14px;margin:0 0 12px}.weather-result .analysis-metrics{grid-template-columns:1fr 1fr;gap:12px}.weather-result .metric>div{font-size:23px}.weather-panel .hint{margin:0}.weather-panel .readings{margin:0}.route-study{max-width:1100px;margin:auto}.route-study .control{min-width:0}@media(prefers-reduced-motion:reduce){.weather-options button{transition:none}}
+
+.weather-panel details{font-size:12px;line-height:1.55}.weather-panel summary{cursor:pointer;color:var(--muted,#606773);padding:3px 0}.weather-panel details .hint{padding-top:9px}
+.thermal-comparison{font-variant-numeric:tabular-nums}.thermal-comparison>div{display:grid;grid-template-columns:minmax(0,1fr) 52px 58px;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid rgba(80,85,95,.1);font-size:12px;line-height:1.4}.thermal-comparison>div>span:not(:first-child),.thermal-comparison strong{text-align:right}.thermal-comparison-head{font-size:11px!important;color:#676b73}.thermal-comparison strong{font-weight:600;color:#77553e}.weather-panel .weather-result .hint{margin-top:10px}.thermal-label strong{font-size:17px;font-variant-numeric:tabular-nums;font-weight:600}.thermal-label span{display:block;font-size:11px!important}.thermal-label small{display:block}
+
+/* Keep results visible without expanding the tool sheet over the scene. */
+.weather-panel{gap:12px}.weather-options{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.weather-options button{min-height:64px;padding:8px 2px;border-radius:13px;font-size:10px;gap:6px}.weather-options button svg{width:19px;height:19px}.floating-panel .weather-panel .control{margin-bottom:0}.weather-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.weather-actions button{white-space:normal;padding:8px;font-size:11px}.weather-result .metric{padding:10px 0}.weather-result .metric+.metric{padding-left:12px}.weather-result h3{margin-bottom:6px}.weather-result .analysis-metrics{margin:0}
+@media(max-width:380px){.weather-options button{font-size:9px}.thermal-comparison>div{grid-template-columns:minmax(0,1fr) 43px 49px;gap:5px}}
+
+.immersive .tool-rail {gap:8px;padding:0}
+.tool-rail-main,.tool-rail-environment {display:grid;gap:3px;padding:5px;border-radius:24px}
+.tool-rail-environment {--environment-ink:#4c5361;--environment-tint:#f4f5f7}
+.tool-rail-environment[data-temperature=cold] {--environment-ink:#195387;--environment-tint:#e5f1ff}
+.tool-rail-environment[data-temperature=warm] {--environment-ink:#8e4225;--environment-tint:#fbecdf}
+.immersive .tool-rail-environment button {gap:2px;color:var(--environment-ink);background:var(--environment-tint)}
+.immersive .tool-rail-environment button:is(:hover,.selected) {box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--environment-ink) 30%,transparent)}
+.tool-rail-environment .environment-reading {display:block;font-size:11px;font-weight:630;white-space:nowrap;font-variant-numeric:tabular-nums}
+.environment-reading small {font-size:.86em;margin-left:2px}
+.weather-panel {gap:9px}
+.weather-options button {min-height:56px}
+.weather-air,.weather-windings {padding:6px 10px;border-radius:16px;background:var(--panel-raised)}
+.floating-panel .weather-air .control,.floating-panel .weather-windings .control {padding:0;background:transparent}
+.weather-air .range-shell,.weather-windings .range-shell {margin-top:0}
+.weather-air .range-shell .range-track {background:linear-gradient(90deg,#438ad6,#83b8ed 28%,#d3dce6 50%,#e9c29f 72%,#d06a61);height:6px}
+.weather-air .range-track i {display:none}
+.weather-air-scale {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-inline:4px;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.weather-air-scale span:nth-child(2) {text-align:center}
+.weather-air-scale span:last-child {text-align:right}
+.weather-options button.weather-suggested {border-style:dashed;border-color:var(--accent)}
+.weather-options button.weather-winter-option {border-color:#82a5cb;background:#edf5ff}
+.weather-panel .weather-suggestion {font-size:11px;margin-top:-5px}
+.weather-panel .weather-unusual {color:#8e4225}
+.weather-notes {display:grid;gap:4px;border-top:1px solid var(--border);padding-top:5px}
+.weather-notes summary {min-height:27px}
+.thermal-comparison>div {padding-block:6px}
+@media(pointer:fine) {
+ .weather-air .range-shell,.weather-air .range-shell input,
+ .weather-windings .range-shell,.weather-windings .range-shell input {height:32px}
+ .weather-air .range-track,.weather-windings .range-track {top:50%;transform:translateY(-50%)}
+}
+@media(max-width:650px) {
+ .tool-rail-main,.tool-rail-environment {padding:4px;border-radius:20px}
+ .immersive .tool-rail {gap:6px}
+}

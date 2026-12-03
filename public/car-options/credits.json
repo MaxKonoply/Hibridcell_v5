@@ -1,0 +1,80 @@
+[
+  {
+    "id": "porsche-718",
+    "brand": "Porsche",
+    "model": "718",
+    "years": [
+      2000,
+      2024
+    ],
+    "category": "sports",
+    "file": "porsche-718.glb",
+    "bytes": 2626320,
+    "paint": {
+      "materials": [
+        "Porsche_718CaymanGT4_2020Coloured_Material"
+      ],
+      "textured": true,
+      "confidence": "alta"
+    },
+    "credit": {
+      "author": "vecarz",
+      "authorUrl": "https://sketchfab.com/heynic",
+      "license": "CC Attribution",
+      "sourceName": "Porsche 718 Cayman GT4 2020 | www.vecarz.com",
+      "sourceUrl": "https://sketchfab.com/3d-models/0b210ff1ee3e4f75acf3fd31e6b1b298"
+    }
+  },
+  {
+    "id": "porsche-911-carrera",
+    "brand": "Porsche",
+    "model": "911 Carrera",
+    "years": [
+      0,
+      0
+    ],
+    "category": "sports",
+    "file": "porsche-911-carrera.glb",
+    "bytes": 4223360,
+    "paint": {
+      "materials": [
+        "paint"
+      ],
+      "textured": false,
+      "confidence": "média"
+    },
+    "credit": {
+      "author": "Lionsharp Studios",
+      "authorUrl": "https://sketchfab.com/lionsharp",
+      "license": "CC Attribution-ShareAlike",
+      "sourceName": "(FREE) Porsche 911 Carrera 4S",
+      "sourceUrl": "https://sketchfab.com/3d-models/none-d01b254483794de3819786d93e0e1ebf"
+    }
+  },
+  {
+    "id": "porsche-panamera",
+    "brand": "Porsche",
+    "model": "Panamera",
+    "years": [
+      2000,
+      2024
+    ],
+    "category": "sedan",
+    "file": "porsche-panamera.glb",
+    "bytes": 3204280,
+    "paint": {
+      "materials": [
+        "Porsche_PanameraSportTurismoRewardRecycled_2021Coloured_Material"
+      ],
+      "textured": true,
+      "confidence": "alta"
+    },
+    "credit": {
+      "author": "Ddiaz Design",
+      "authorUrl": "https://sketchfab.com/ddiaz-design",
+      "license": "CC Attribution",
+      "sourceName": "2021 Porsche Panamera Turbo S Sport Turismo",
+      "sourceUrl": "https://sketchfab.com/3d-models/f2269fdf74f64257a3a9b0872eb9b2d8"
+    }
+  }
+]

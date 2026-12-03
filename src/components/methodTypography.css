@@ -1,0 +1,57 @@
+.methods .method-symbols,
+.methods .formula-key {
+ display:grid;
+ gap:0;
+ margin:10px 0 18px;
+ text-align:left;
+}
+.methods .method-symbols>div,
+.methods .formula-key>div {
+ display:grid;
+ grid-template-columns:minmax(88px,.25fr) minmax(0,1fr);
+ align-items:baseline;
+ gap:12px;
+ padding:5px 0;
+ border-bottom:1px solid var(--border);
+}
+.methods .method-symbols dt,
+.methods .formula-key dt {
+ color:var(--ink);
+ font-weight:550;
+ overflow-wrap:anywhere;
+}
+.methods .method-symbols dd,
+.methods .formula-key dd {
+ margin:0;
+ color:var(--muted);
+ font-size:13px;
+ line-height:1.5;
+}
+.methods .equation {
+ padding:14px 12px;
+ line-height:2.1;
+ text-align:left;
+ font-variant-numeric:lining-nums;
+}
+.methods .equation>span {
+ display:block;
+ min-width:0;
+}
+.methods .equation sub,
+.methods .equation sup {
+ font-size:.72em;
+ line-height:0;
+}
+.methods .equation-fraction {
+ line-height:1.3;
+ margin-inline:3px;
+}
+.methods .method-body article>p {
+ margin-block:10px;
+}
+@media(max-width:600px) {
+ .methods .method-symbols>div,
+ .methods .formula-key>div {grid-template-columns:82px minmax(0,1fr);gap:9px}
+ .methods .method-symbols dt,.methods .formula-key dt {font-size:13px}
+ .methods .equation {font-size:14px;padding:12px 8px}
+}
