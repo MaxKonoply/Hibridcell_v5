@@ -374,10 +374,8 @@ dialog.fe-dialog[open] {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 24px;
 }
-.fe-chain-fields h3, .fe-chain-fields .number-control { margin: 8px 0; }
+.fe-chain-fields h3 { margin: 8px 0; }
 .fe-chain-fields p { color: var(--muted); font-size: 12px; margin-bottom: 12px; }
-.fe-chain-fields .number-wrap { min-height: 36px; }
-.fe-chain-fields .number-wrap input { width: 10ch; }
 @media (max-width: 600px) {
   .fe-chain-fields, .fe-chain-kpis { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .fe-chain-kpis .fe-kpi {

@@ -1,13 +1,12 @@
-import { effectiveHours, freight as m, type TerminalInputs, type charging, type estimate, type sizing } from '../models/freightEconomy';
+import { effectiveHours, freight as m, type TerminalInputs, type charging, type sizing } from '../models/freightEconomy';
 
 export const num = (value: number, precision = 0) =>
   value.toLocaleString('ru-RU', { maximumFractionDigits: precision });
 export const rub = (value: number) => num(value) + ' ₽';
 export const million = (value: number) => num(value / 1e6, 2) + ' млн ₽';
-export const annualRub = (value: number) => rub(value) + '/год';
 
 export function formulas(
-  input: TerminalInputs, config: ReturnType<typeof sizing>, s: ReturnType<typeof charging>, c: ReturnType<typeof estimate>,
+  input: TerminalInputs, config: ReturnType<typeof sizing>, s: ReturnType<typeof charging>,
 ) {
   const waitCapacity = input.wait ? Math.floor(config.waitPlaces * effectiveHours * 60 / input.wait) : null;
   const dockCapacity = input.dock ? Math.floor(config.dockPlaces * effectiveHours * 60 / input.dock) : null;
@@ -49,13 +48,6 @@ export function formulas(
     annualEnergy: [
       `${s.served} визитов/сутки × ${m.workDays} дней × ${num(s.energy, 3)} кВт·ч/визит = ${num(s.terminalEnergyKWh)} кВт·ч/год для батарей.`,
       `Из сети: ${num(s.terminalEnergyKWh)} / ${num(m.wirelessEfficiency, 2)} = ${num(s.terminalEnergyKWh / m.wirelessEfficiency)} кВт·ч/год.`,
-    ],
-    capex: [
-      `${c.places} мест × ${rub(m.equipment.module)} + ${c.blocks} комплектов × (${rub(m.equipment.cabinet)} + ${rub(m.equipment.inverterPair)}) + ${rub(c.connection)} за подключение + ${rub(c.design)} за проектирование и резерв = ${rub(c.capex)}.`,
-      `Силовой комплект — шкаф и пара инверторов. Берём ⌈${num(s.inputKW)} / ${m.equipment.blockKW}⌉ = ${c.blocks} комплектов. Подключение = ${rub(m.equipment.connection300)} × ${num(s.inputKW)} / ${m.equipment.blockKW}.`,
-    ],
-    maintenance: [
-      `${c.places} мест × ${annualRub(m.equipment.placeMaintenance)} = ${annualRub(c.maintenance)}. Сумма за место — фиксированное проектное допущение.`,
     ],
   };
 }

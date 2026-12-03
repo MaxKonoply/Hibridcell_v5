@@ -3,7 +3,7 @@ import {ArrowUpRight,X} from 'lucide-react';
 import {sources} from '../data';
 import {DiagnosticComparison} from './Study';
 import {DEFAULT_DIAGNOSTIC} from '../models/diagnostics';
-import {initialChain} from '../models/freightChain';
+import {pilotScenarios,pilotTerms} from '../models/freightChain';
 import {freight} from '../models/freightEconomy';
 import {num,rub} from './freightFormulas';
 import './methodTypography.css';
@@ -334,11 +334,11 @@ export function Methods({close,initialTopic='power'}:{close:()=>void;initialTopi
      NPV = CF<sub>0</sub> + ∑<sub>t=1</sub><sup>{freight.years}</sup> <Fraction numerator={<>CF<sub>t</sub></>} denominator={<>(1 + r)<sup>t</sup></>}/>
     </Equation>
     <p>В год 0 учитываем капвложения и разовые платежи. Затем дисконтируем каждый из {freight.years} годовых потоков по ставке {num(freight.discount * 100)}%. Потоки предполагают постоянные цены и объёмы. Расчёт до налогов, без замен и остаточной стоимости.</p>
-    <p>Перевозчик платит оператору {num(initialChain.hybridRate,2)} ₽ за кВт·ч на батарее. Оператор из этой выручки перечисляет разработчику {num(initialChain.royalty,2)} ₽ за тот же кВт·ч. Маржа от поставки в год 0 по умолчанию составляет {initialChain.equipmentMarginPercent}%. Из ежегодного потока разработчика вычитаются {rub(initialChain.developerAnnual)} на поддержку и доля фонда оплаты труда, отнесённая на терминал.</p>
-    <p>Из сети требуется энергия на батарее, делённая на КПД: {num(freight.wirelessEfficiency * 100)}% у HybridCell и {num(freight.wiredEfficiency * 100)}% у провода. При {num(initialChain.gridRate,2)} ₽/кВт·ч из сети это {num(initialChain.gridRate / freight.wirelessEfficiency,2)} и {num(initialChain.wiredGridRate / freight.wiredEfficiency,2)} ₽ за кВт·ч на батарее, до расходов на инфраструктуру.</p>
+    <p>Перевозчик платит оператору {num(pilotTerms.hybridRate,2)} ₽ за кВт·ч на батарее. Оператор из этой выручки перечисляет разработчику {num(pilotTerms.royalty,2)} ₽ за тот же кВт·ч. Расчётная маржа {pilotTerms.equipmentMarginPercent}% относится к дорожным модулям и бортовым приёмникам. ФОТ разработки и внедрения учтён в год 0. Поддержка стоит {rub(pilotTerms.developerSupportAnnual)} в год.</p>
+    <p>Из сети требуется энергия на батарее, делённая на КПД: {num(freight.wirelessEfficiency * 100)}% у HybridCell и {num(freight.wiredEfficiency * 100)}% у провода. При {num(pilotTerms.gridRate,2)} ₽/кВт·ч из сети это {num(pilotTerms.gridRate / freight.wirelessEfficiency,2)} и {num(pilotTerms.gridRate / freight.wiredEfficiency,2)} ₽ за кВт·ч на батарее, до расходов на инфраструктуру.</p>
     <details><summary>Что проверить на пилоте</summary>
      <p>КПД HybridCell — проектное допущение. Измерьте энергию по счётчику площадки и на стороне батареи за весь рабочий цикл. Пара инверторов за 2 млн ₽ и силовой комплект до 300 кВт — предварительная архитектура. Потребуются спецификация, смета и счёт за электроэнергию с платой за мощность, если она применяется.</p>
-     <p>Прибытия в модели распределены равномерно, мощность делится между активными машинами. При {freight.wiredInputKW} кВт на входе проводу нужно около {num(freight.targetKWh / (freight.wiredInputKW * freight.wiredEfficiency) * 60,1)} минуты на передачу {freight.targetKWh} кВт·ч. Базовые {initialChain.freedMinutes} минут экономии включают время сверх самой зарядки. Оба режима надо сравнить по полной смене. Прибыль учитывается, когда высвобожденное время превращается в оплаченные заказы.</p>
+     <p>Прибытия в модели распределены равномерно, мощность делится между активными машинами. При {freight.wiredInputKW} кВт на входе проводу нужно около {num(freight.targetKWh / (freight.wiredInputKW * freight.wiredEfficiency) * 60,1)} минуты на передачу {freight.targetKWh} кВт·ч. Целевые {num(pilotScenarios.target.productiveMinutes)} продуктивных минут на визит проверяются сравнением полных смен. Для чувствительности используется {num(pilotScenarios.reference.productiveMinutes,2)} минуты из курсовой. Годовой эффект масштабируется по выданной энергии относительно среднего объёма подзарядки на визит в базовом пилоте.</p>
      <p>Расходы на поддержку соответствуют ограниченному объёму работ разработчика. Выезды, запчасти, гарантийные работы и разработку продукта нужно оценить отдельно с учётом того, кто их оплачивает. Для маржи от поставки нужны цены поставщиков и полная себестоимость оборудования.</p>
     </details>
     <h3>Экономика диагностики</h3>

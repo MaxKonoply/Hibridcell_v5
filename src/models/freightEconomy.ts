@@ -21,10 +21,9 @@ export const freight = {
   equipment: {
     cabinet: 1_000_000,
     inverterPair: 2_000_000,
-    module: 550_000,
+    placeBudget: 550_000,
     connection300: 2_000_000,
     design: 4_000_000,
-    receiver: 200_000,
     placeMaintenance: 150_000,
     otherAnnual: 0,
     blockKW: 300,
@@ -181,13 +180,13 @@ export function charging(input: TerminalInputs, config: Config, flow = input.vis
 export function estimate(config: Config) {
   const places = config.waitPlaces + config.dockPlaces;
   const blocks = Math.ceil(config.inputKW / m.equipment.blockKW);
-  const modules = places * m.equipment.module;
+  const placesBudget = places * m.equipment.placeBudget;
   const cabinets = blocks * m.equipment.cabinet;
   const inverters = blocks * m.equipment.inverterPair;
   const connection = m.equipment.connection300 * config.inputKW / m.equipment.blockKW;
   const design = places ? m.equipment.design : 0;
-  const capex = modules + cabinets + inverters + connection + design;
+  const capex = placesBudget + cabinets + inverters + connection + design;
   const maintenance = places * m.equipment.placeMaintenance;
   const otherAnnual = places ? m.equipment.otherAnnual : 0;
-  return { places, blocks, modules, cabinets, inverters, connection, design, capex, maintenance, otherAnnual };
+  return { places, blocks, placesBudget, cabinets, inverters, connection, design, capex, maintenance, otherAnnual };
 }

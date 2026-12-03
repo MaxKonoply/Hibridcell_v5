@@ -3,7 +3,7 @@ import { ChevronDown, RotateCcw } from 'lucide-react';
 import { Slider } from './Controls';
 import { FreightFormula } from './FreightFormula';
 import { FreightChain } from './FreightChain';
-import { annualRub, formulas, num, rub } from './freightFormulas';
+import { formulas, num } from './freightFormulas';
 import { chainPilotInput, chainSite } from '../models/freightChain';
 import { freight as m, wiredUsefulKW, type TerminalInputs } from '../models/freightEconomy';
 import './freightEconomy.css';
@@ -30,13 +30,11 @@ function Disclosure({ title, children }: { title: string; children: ReactNode })
   </details>;
 }
 
-const prices = m.equipment;
-
 export function FreightEconomy() {
   const [input, setInput] = useState(chainPilotInput);
   const site = useMemo(() => chainSite(input), [input]);
-  const { config, service: s, costs: c } = site;
-  const explain = formulas(input, config, s, c);
+  const { config, service: s } = site;
+  const explain = formulas(input, config, s);
   const update = <Key extends keyof TerminalInputs>(key: Key, value: TerminalInputs[Key]) =>
     setInput(previous => ({ ...previous, [key]: value }));
 
@@ -115,19 +113,6 @@ export function FreightEconomy() {
             ]}/></span></td>
           </tr>)}</tbody>
         </table>
-      </Disclosure>
-
-      <Disclosure title="Смета HybridCell">
-            <Readings rows={[
-              [`Модули · ${c.places} × ${rub(prices.module)}`, rub(c.modules)],
-              [`Шкафы · ${c.blocks} × ${rub(prices.cabinet)}`, rub(c.cabinets)],
-              [`Пары инверторов · ${c.blocks} × ${rub(prices.inverterPair)}`, rub(c.inverters)],
-              ['Подключение и электрозащита', rub(c.connection), explain.capex],
-              ['Проектирование, испытания и резерв', rub(c.design)],
-              ['Инвестиции оператора', rub(c.capex), explain.capex],
-              ['Обслуживание одного места', annualRub(prices.placeMaintenance), explain.maintenance],
-              ['Приёмник перевозчика с монтажом', rub(prices.receiver)],
-            ]}/>
       </Disclosure>
 
       <Disclosure title="Системы и условия">
