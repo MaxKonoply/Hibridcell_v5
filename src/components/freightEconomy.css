@@ -376,11 +376,11 @@ dialog.fe-dialog[open] {
 }
 .fe-chain-filters > div > span { color: var(--muted); font-size: 13px; }
 .fe-chain-filters .fe-chain-choice { margin: 6px 0 0; }
-.fe-overview .fe-chain-kpis { margin-bottom: 0; }
+.fe-overview .fe-chain-kpis { margin-bottom: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .fe-overview .fe-kpi dd { color: var(--ink); }
 .fe .fe-chain-schedule .fe-charge-table[aria-label^="Сравнение"] { min-width: 33rem; }
 @media (max-width: 600px) {
-  .fe-chain-kpis { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .fe-chain-kpis, .fe-overview .fe-chain-kpis { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .fe-chain-kpis .fe-kpi {
     border-left: 0;
     border-top: 1px solid var(--border);

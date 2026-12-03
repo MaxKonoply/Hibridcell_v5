@@ -65,16 +65,16 @@ const categories = m.socGroups.map(group => {
   return { ...group, soc, ...demandFor(soc) };
 });
 
-export function sizing(input: TerminalInputs) {
+export function sizing(input: TerminalInputs, automaticLimitKW: number = m.limits.grid) {
   const waitPlaces = Math.ceil(input.visits * input.wait / (effectiveHours * 60));
   const dockPlaces = Math.ceil(input.visits * input.dock / (effectiveHours * 60));
   const energyAtFullPower = m.moduleKW * m.wirelessEfficiency * (input.wait + input.dock) / 60;
   const plannedKWh = categories.reduce((sum, group) => sum + group.share * Math.min(group.target, energyAtFullPower), 0);
   const rawKW = input.visits * plannedKWh / (m.wirelessEfficiency * effectiveHours);
   const requiredKW = Math.ceil(rawKW / m.moduleKW) * m.moduleKW;
-  const availableKW = input.manualGrid ?? requiredKW;
+  const availableKW = input.manualGrid ?? Math.min(requiredKW, automaticLimitKW);
   const inputKW = Math.min(availableKW, (waitPlaces + dockPlaces) * m.moduleKW);
-  return { waitPlaces, dockPlaces, rawKW, requiredKW, availableKW, inputKW, plannedKWh };
+  return { waitPlaces, dockPlaces, rawKW, requiredKW, availableKW, inputKW, plannedKWh, automaticLimitKW };
 }
 
 type Session = {

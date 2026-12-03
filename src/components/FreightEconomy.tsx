@@ -35,34 +35,10 @@ export function FreightEconomy() {
   const site = useMemo(() => chainSite(input), [input]);
   const { config, service: s } = site;
   const explain = formulas(input, config, s);
-  const visitsNeedingCharge = s.served * s.groups.reduce((share, group) => share + (group.need > 0 ? group.share : 0), 0);
   const update = <Key extends keyof TerminalInputs>(key: Key, value: TerminalInputs[Key]) =>
     setInput(previous => ({ ...previous, [key]: value }));
 
   return <section className="fe" aria-label="Экономика грузового подъезда">
-    <section className="panel content-panel fe-overview" aria-labelledby="freight-overview-title">
-      <header className="fe-overview-head">
-        <div>
-          <h2 id="freight-overview-title">Зарядка на грузовом терминале</h2>
-          <p>Пилот в Селятино · {s.served} визитов в сутки · {site.costs.places} мест · {num(s.inputKW)} кВт на зарядку</p>
-        </div>
-      </header>
-      <dl className="fe-chain-kpis">
-        <div className="fe-kpi">
-          <dt className="fe-kpi-label">Средняя подзарядка<Formula label="Средняя подзарядка" lines={explain.charge}/></dt>
-          <dd><strong>{num(s.energy, 2)}</strong> кВт·ч/визит</dd>
-        </div>
-        <div className="fe-kpi">
-          <dt className="fe-kpi-label">Заряда хватило на следующий участок</dt>
-          <dd><strong>{num(s.coveredVisits, 1)} из {num(visitsNeedingCharge, 1)}</strong></dd>
-          <dd className="fe-chain-caption">Визиты с потребностью в зарядке</dd>
-        </div>
-        <div className="fe-kpi">
-          <dt className="fe-kpi-label">Экономия времени зарядки</dt>
-          <dd><strong>{num(s.savedMinutes, 2)}</strong> мин/визит</dd>
-        </div>
-      </dl>
-    </section>
     <FreightChain site={site}/>
     <section className="panel content-panel fe-scenario" aria-labelledby="freight-scenario-title">
       <div className="fe-section-head">
@@ -87,6 +63,25 @@ export function FreightEconomy() {
           <Slider label="Погрузка и разгрузка" value={input.dock} min={0} max={m.limits.dock} unit="мин" onChange={value => update('dock', value)}/>
         </div>
       </div>
+    </section>
+
+    <section className="panel content-panel fe-overview" aria-labelledby="freight-overview-title">
+      <header className="fe-overview-head">
+        <div>
+          <h2 id="freight-overview-title">Зарядка на грузовом терминале</h2>
+          <p>Пилот в Селятино · {s.served} визитов в сутки · {site.costs.places} мест · {num(s.inputKW)} кВт на зарядку</p>
+        </div>
+      </header>
+      <dl className="fe-chain-kpis">
+        <div className="fe-kpi">
+          <dt className="fe-kpi-label">Средняя подзарядка<Formula label="Средняя подзарядка" lines={explain.charge}/></dt>
+          <dd><strong>{num(s.energy, 2)}</strong> кВт·ч/визит</dd>
+        </div>
+        <div className="fe-kpi">
+          <dt className="fe-kpi-label">Экономия времени зарядки</dt>
+          <dd><strong>{num(s.savedMinutes, 2)}</strong> мин/визит</dd>
+        </div>
+      </dl>
     </section>
 
     <section className="panel content-panel fe-details" aria-label="Подробности расчёта">

@@ -1,9 +1,10 @@
 import { annuity, charging, estimate, freight, initialInputs, sizing, type TerminalInputs } from './freightEconomy';
 
-export const chainPilotInput: TerminalInputs = { ...initialInputs, manualGrid: 600 };
+export const chainPilotInput = initialInputs;
+const pilotGridLimitKW = 600;
 
 export function chainSite(input: TerminalInputs) {
-  const config = sizing(input);
+  const config = sizing(input, pilotGridLimitKW);
   return { config, costs: estimate(config), service: charging(input, config) };
 }
 

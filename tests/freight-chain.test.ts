@@ -9,7 +9,9 @@ function close(value: number, expected: number) {
 
 test('Target pilot tracks all three NPVs and splits the installed receivers evenly', () => {
   const result = evaluateChain();
-  const { costs } = chainSite(chainPilotInput);
+  const { costs, config } = chainSite(chainPilotInput);
+  assert.equal(chainPilotInput.manualGrid, null);
+  assert.equal(config.availableKW, 600);
   close(result.annualKWh, 1_972_080);
   close(result.annualRouteKWh, 1_856_408.4);
   assert.equal(result.trucks, 20);
@@ -24,6 +26,12 @@ test('Target pilot tracks all three NPVs and splits the installed receivers even
   close(result.operatorNPV, 4_636_377.44);
   close(result.carrierNPV, 20_014_078.08);
   close(result.totalNPV, 33_262_930.05);
+});
+
+test('Automatic power follows the calculated requirement up to the pilot limit', () => {
+  assert.equal(chainSite({ ...chainPilotInput, visits: 50 }).config.availableKW, 450);
+  assert.equal(chainSite({ ...chainPilotInput, visits: 150 }).config.availableKW, 600);
+  assert.equal(chainSite({ ...chainPilotInput, manualGrid: 750 }).config.availableKW, 750);
 });
 
 test('All four pilot cases have positive NPVs, with a higher quote charged only to the operator', () => {
