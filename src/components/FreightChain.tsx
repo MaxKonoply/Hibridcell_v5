@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ChevronDown, RotateCcw } from 'lucide-react';
 import { freight } from '../models/freightEconomy';
-import { equipmentMarginPercent, evaluateChain, initialChain, type chainSite, type ChainInputs, type ChargingAlternative } from '../models/freightChain';
+import { evaluateChain, initialChain, type chainSite, type ChainInputs, type ChargingAlternative } from '../models/freightChain';
 import { Chart } from './Chart';
 import { NumberInput } from './Controls';
 import { FreightFormula } from './FreightFormula';
@@ -36,7 +36,7 @@ const developerFields: Field[] = [
   { key: 'licence', label: 'Разовый платёж от оператора', unit: 'тыс. ₽', max: 100_000, scale: 1000 },
   { key: 'royalty', label: 'Платёж за энергию на батарее', unit: '₽/кВт·ч', max: 100, step: 0.01 },
   { key: 'developerInvestment', label: 'Вложения разработчика', unit: 'тыс. ₽', max: 100_000, scale: 1000 },
-  { key: 'developerAnnual', label: 'Расходы разработчика на поддержку', unit: 'тыс. ₽/год', max: 10_000, scale: 1000 },
+  { key: 'developerAnnual', label: 'Поддержка без ФОТ', unit: 'тыс. ₽/год', max: 10_000, scale: 1000 },
 ];
 
 export function FreightChain({ site }: { site: ReturnType<typeof chainSite> }) {
@@ -58,9 +58,9 @@ export function FreightChain({ site }: { site: ReturnType<typeof chainSite> }) {
       annual: x.developerCash,
       caption: 'Оборудование, лицензия и поддержка пилота',
       formula: [
-        `Маржа в рублях = ${rub(x.equipmentSales)} × ${equipmentMarginPercent}% = ${rub(x.equipmentMargin)}. Она учитывается один раз, в год 0.`,
+        `Маржа в рублях = ${rub(x.equipmentSales)} × ${num(input.equipmentMarginPercent, 2)}% = ${rub(x.equipmentMargin)}. Она учитывается один раз, в год 0.`,
         `Поток в год 0 = маржа от поставки + плата за лицензию − вложения разработчика = ${rub(x.developer[0].cash)}.`,
-        `Поток в каждом из следующих лет = платежи за энергию (${rub(x.royalties)}) − поддержка (${rub(input.developerAnnual)}) = ${rub(x.developerCash)}.`,
+        `Поток в каждом из следующих лет = платежи за энергию (${rub(x.royalties)}) − поддержка (${rub(input.developerAnnual)}) − доля ФОТ (${rub(x.projectPayrollAnnual)}) = ${rub(x.developerCash)}.`,
       ],
     },
     {
@@ -83,10 +83,11 @@ export function FreightChain({ site }: { site: ReturnType<typeof chainSite> }) {
       annual: x.carrierCash,
       caption: `${rub(x.carrierNPVPerTruck)} на тягач · парк из ${x.trucks} машин`,
       formula: [
-        `Собственная станция за год: ${num(x.annualKWh)} кВт·ч / ${num(freight.wiredEfficiency, 2)} × ${num(input.wiredGridRate, 2)} ₽/кВт·ч = ${rub(x.wiredEnergy)} за энергию. Плюс ${rub(x.wiredMaintenance)} избегаемых затрат на обслуживание.`,
-        `Годовой эффект = ${rub(x.comparisonAnnual)} − ${rub(x.chargingRevenue)} + ${rub(x.extraMargin)} = ${rub(x.carrierCash)}.`,
-        `${num(x.loadedHours, 1)} продуктивных ч/год × ${rub(input.marginPerHour)}/ч = ${rub(x.extraMargin)}. Допущение о времени проверяется сравнением полных смен.`,
-        `Поток в год 0 = ${rub(x.wiredCapex)} избегаемых вложений в свою станцию − ${rub(x.receiverCapex)} за приёмники = ${rub(x.carrier[0].cash)}.`,
+        input.alternative === 'existing'
+          ? `Своя станция уже построена. В год 0 перевозчик тратит ${rub(x.receiverCapex)} на приёмники HybridCell.`
+          : `В год 0 перевозчик экономит ${rub(x.wiredCapex)} на строительстве своей станции и платит ${rub(x.receiverCapex)} за приёмники. Разница — ${rub(x.carrier[0].cash)}.`,
+        `За год перевозчик экономит ${rub(x.wiredEnergy)} на электроэнергии для своей станции и ${rub(x.wiredMaintenance)} на её обслуживании. Зарядка HybridCell обходится в ${rub(x.chargingRevenue)} за тот же объём энергии.`,
+        `Дополнительные заказы дают ${rub(x.extraMargin)} за ${num(x.loadedHours, 1)} продуктивных часов. С учётом затрат на зарядку годовой эффект для перевозчика составляет ${rub(x.carrierCash)}.`,
       ],
     },
   ];
@@ -122,6 +123,10 @@ export function FreightChain({ site }: { site: ReturnType<typeof chainSite> }) {
       </div>)}
     </dl>
 
+    {input.alternative === 'existing' && <p className="fe-chain-period">
+      Своя станция уже построена. На старте перевозчик платит {rub(x.receiverCapex)} за приёмники HybridCell. Годовой эффект учитывает разницу в расходах на зарядку и прибыль от дополнительных заказов.
+    </p>}
+
     <div className="fe-chain-total">
       <span>Суммарный NPV <strong>{million(x.totalNPV)}</strong></span>
       <span>{num(x.annualKWh)} кВт·ч/год на батареях · {num(input.hybridRate, 2)} ₽/кВт·ч · {num(input.marginPerHour)} ₽/продуктивный час</span>
@@ -138,11 +143,7 @@ export function FreightChain({ site }: { site: ReturnType<typeof chainSite> }) {
       <div className="fe-chain-fields">
         <div>
           <h3>Зарядка и заказы</h3>
-          <p>Исходный сценарий предполагает 25 минут экономии и полную загрузку этого времени заказами. Проверка требует данных за полную смену.</p>
-          <div className="fe-chain-choice fe-presets" role="group" aria-label="Прибыль за продуктивный час">
-            {[400, 1000].map(rate => <button key={rate} type="button" aria-pressed={input.marginPerHour === rate}
-              onClick={() => update('marginPerHour', rate)}>{num(rate)} ₽/ч</button>)}
-          </div>
+          <p>Исходный сценарий предполагает 25 минут экономии и полную загрузку этого времени заказами</p>
           {numeric({ key: 'marginPerHour', label: 'Прибыль от заказа за продуктивный час', unit: '₽/ч', max: 10_000 })}
           {operatingFields.map(numeric)}
           {input.alternative === 'new' && numeric(wiredCapexField)}
@@ -152,10 +153,17 @@ export function FreightChain({ site }: { site: ReturnType<typeof chainSite> }) {
         </div>
         <div>
           <h3>Экономика разработчика</h3>
-          <p>Маржа фиксирована на уровне <strong>{equipmentMarginPercent}% от цены поставки</strong>. Стоимость поставки по умолчанию включает модули, шкафы, инверторы и приёмники на {million(x.equipmentBudget)}. Укажите свою часть оборудования, если остальное поставляют другие компании.</p>
+          {numeric({ key: 'equipmentMarginPercent', label: 'Маржа от цены поставки', unit: '%', max: 100, step: 0.1 })}
           {numeric({ key: 'equipmentSales', label: 'Стоимость поставки разработчика', unit: 'млн ₽', max: x.equipmentBudget / 1e6, step: 0.01, scale: 1e6 })}
           {developerFields.map(numeric)}
           <p>Разовая прибыль от поставки <strong>{rub(x.equipmentMargin)}</strong>. Платежи за лицензию и за кВт·ч учитываются у оператора отдельным расходом.</p>
+          <h3>Фонд оплаты труда</h3>
+          <p>Введите ежемесячные расходы на зарплаты до удержаний и взносы работодателя. Доля проекта определяет, сколько ФОТ приходится на этот терминал.</p>
+          {numeric({ key: 'developmentPayrollMonthly', label: 'ФОТ отдела разработки', unit: 'тыс. ₽/мес.', max: 100_000, scale: 1000 })}
+          {numeric({ key: 'otherPayrollMonthly', label: 'ФОТ остальных сотрудников', unit: 'тыс. ₽/мес.', max: 100_000, scale: 1000 })}
+          {numeric({ key: 'payrollSharePercent', label: 'Доля ФОТ на этот терминал', unit: '%', max: 100, step: 0.1 })}
+          <p>ФОТ компании <strong>{rub(x.companyPayrollMonthly)}/мес.</strong> Из него в NPV разработчика входит <strong>{rub(x.projectPayrollAnnual)}/год</strong>.</p>
+          {x.developerPayrollLimitMonthly >= 0 && <p>При текущих условиях NPV разработчика остаётся неотрицательным при ФОТ на терминал до <strong>{rub(Math.floor(x.developerPayrollLimitMonthly))}/мес.</strong></p>}
         </div>
       </div>
     </details>

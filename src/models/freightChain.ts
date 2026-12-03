@@ -1,7 +1,6 @@
 import { annuity, charging, estimate, freight, initialInputs, sizing, type TerminalInputs } from './freightEconomy';
 
 export const chainPilotInput: TerminalInputs = { ...initialInputs, manualGrid: 480 };
-export const equipmentMarginPercent = 7;
 
 export function chainSite(input: TerminalInputs) {
   const config = sizing(input);
@@ -25,10 +24,14 @@ export type ChainInputs = {
   productivePercent: number;
   marginPerHour: number;
   equipmentSales: number | null;
+  equipmentMarginPercent: number;
   licence: number;
   royalty: number;
   developerInvestment: number;
   developerAnnual: number;
+  developmentPayrollMonthly: number;
+  otherPayrollMonthly: number;
+  payrollSharePercent: number;
 };
 
 export const initialChain: ChainInputs = {
@@ -42,12 +45,16 @@ export const initialChain: ChainInputs = {
   existingWiredMaintenance: 0,
   freedMinutes: 25,
   productivePercent: 100,
-  marginPerHour: 400,
+  marginPerHour: 1000,
   equipmentSales: null,
+  equipmentMarginPercent: 7,
   licence: 0,
   royalty: 1,
   developerInvestment: 0,
   developerAnnual: 100_000,
+  developmentPayrollMonthly: 0,
+  otherPayrollMonthly: 0,
+  payrollSharePercent: 100,
 };
 
 export function discountCashFlows(cashFlows: readonly number[], discount: number) {
@@ -81,13 +88,15 @@ export function evaluateChain(input: ChainInputs, site = pilot) {
   const chargingRevenue = annualKWh * input.hybridRate;
   const royalties = annualKWh * input.royalty;
 
-  const developerCash = royalties - input.developerAnnual;
+  const companyPayrollMonthly = input.developmentPayrollMonthly + input.otherPayrollMonthly;
+  const projectPayrollAnnual = companyPayrollMonthly * input.payrollSharePercent / 100 * 12;
+  const developerCash = royalties - input.developerAnnual - projectPayrollAnnual;
   const operatorCash = chargingRevenue - operatorEnergy - operatorAnnual - royalties;
   const carrierCash = comparisonAnnual - chargingRevenue + extraMargin;
 
   const equipmentBudget = costs.modules + costs.cabinets + costs.inverters + receiverCapex;
   const equipmentSales = Math.min(input.equipmentSales ?? equipmentBudget, equipmentBudget);
-  const equipmentMargin = equipmentSales * equipmentMarginPercent / 100;
+  const equipmentMargin = equipmentSales * input.equipmentMarginPercent / 100;
   const developerInitial = equipmentMargin + input.licence - input.developerInvestment;
   const operatorInitial = -costs.capex - input.licence;
   const carrierInitial = wiredCapex - receiverCapex;
@@ -108,6 +117,8 @@ export function evaluateChain(input: ChainInputs, site = pilot) {
     trucks, annualKWh, equipmentBudget, equipmentSales, receiverCapex, wiredCapex, wiredEnergy,
     wiredMaintenance, comparisonAnnual, operatorEnergy, operatorAnnual, chargingRevenue,
     extraMargin, freedHours, loadedHours, royalties, equipmentMargin,
+    companyPayrollMonthly, projectPayrollAnnual,
+    developerPayrollLimitMonthly: (royalties - input.developerAnnual + developerInitial / annuity) / 12,
     operatorMinimumRate: usesCharging ? (operatorEnergy + operatorAnnual + royalties - operatorInitial / annuity) / annualKWh : null,
     carrierMaximumRate: usesCharging ? (comparisonAnnual + extraMargin + carrierInitial / annuity) / annualKWh : null,
     carrierMinimumHourlyMargin: loadedHours > 0

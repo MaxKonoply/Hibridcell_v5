@@ -40,7 +40,10 @@ export function FreightFormula({ label, children }: { label: string; children: R
   };
   useEffect(() => {
     if (!hover) return;
-    const dismiss = () => setHover(null);
+    const dismiss = (event?: Event) => {
+      if (event?.target instanceof Element && event.target.closest('.fe-popover')) return;
+      setHover(null);
+    };
     const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') dismiss(); };
     window.addEventListener('keydown', escape);
     window.addEventListener('resize', dismiss);
@@ -92,7 +95,7 @@ export function FreightFormula({ label, children }: { label: string; children: R
               <X size={20} aria-hidden="true"/>
             </button>
           </div>
-          <div className="fe-formula-body">{children}</div>
+          <div className="fe-formula-body" tabIndex={0}>{children}</div>
         </>}
       </dialog>, portal)}
   </>;

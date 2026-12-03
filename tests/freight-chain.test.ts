@@ -18,11 +18,27 @@ test('Pilot reproduces the comparison against a new cable station and the hourly
   close(base.operatorEnergy, 1_320_000 / 0.83 * 8.89);
   close(base.developerNPV, 7_824_272.09);
   close(base.operatorNPV, 10_404_592.11);
-  close(base.carrierNPV, -10_895_194.78);
-  close(base.totalNPV, 7_333_669.42);
-  const high = evaluateChain({ ...initialChain, marginPerHour: 1000 });
-  close(high.extraMargin, 11_000_000);
-  close(high.totalNPV, 44_625_141.41);
+  close(base.carrierNPV, 26_396_277.20);
+  close(base.totalNPV, 44_625_141.41);
+  const low = evaluateChain({ ...initialChain, marginPerHour: 400 });
+  close(low.extraMargin, 4_400_000);
+  close(low.totalNPV, 7_333_669.42);
+});
+
+test('Equipment margin changes the initial flow and allocated payroll changes each developer year', () => {
+  const base = evaluateChain(initialChain);
+  const result = evaluateChain({
+    ...initialChain, equipmentMarginPercent: 9, developmentPayrollMonthly: 180_000,
+    otherPayrollMonthly: 70_000, payrollSharePercent: 40,
+  });
+  close(result.companyPayrollMonthly, 250_000);
+  close(result.projectPayrollAnnual, 1_200_000);
+  close(result.developer[0].cash - base.developer[0].cash, 266_000);
+  close(result.developer[10].cash, 20_000);
+  close(result.developerNPV, base.developerNPV + 266_000 - 1_200_000 * annuity);
+  close(result.operatorNPV, base.operatorNPV);
+  close(result.carrierNPV, base.carrierNPV);
+  close(evaluateChain({ ...initialChain, developmentPayrollMonthly: base.developerPayrollLimitMonthly }).developerNPV, 0);
 });
 
 test('Royalties and the license transfer NPV only between operator and developer', () => {
