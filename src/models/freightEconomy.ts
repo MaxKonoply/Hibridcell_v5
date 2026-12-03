@@ -26,10 +26,10 @@ export const freight = {
   ...operatingDefaults,
   wiredStopMinutes: 8,
   equipment: {
-    cabinet: 1_000_000,
-    inverterPair: 2_000_000,
+    cabinet: 1_500_000,
+    inverter: 1_500_000,
     placeBudget: 550_000,
-    connection300: 2_000_000,
+    connectionPerBlock: 500_000,
     design: 4_000_000,
     placeMaintenance: 150_000,
     otherAnnual: 0,
@@ -224,8 +224,8 @@ export function estimate(config: Config, siteCosts: { [Key in keyof typeof defau
   const blocks = Math.ceil(config.inputKW / siteCosts.blockKW);
   const placesBudget = places * siteCosts.placeBudget;
   const cabinets = blocks * siteCosts.cabinet;
-  const inverters = blocks * siteCosts.inverterPair;
-  const connection = siteCosts.connection300 * config.inputKW / siteCosts.blockKW;
+  const inverters = blocks * siteCosts.inverter;
+  const connection = blocks * siteCosts.connectionPerBlock;
   const design = places ? siteCosts.design : 0;
   const capex = placesBudget + cabinets + inverters + connection + design;
   const maintenance = places * siteCosts.placeMaintenance;

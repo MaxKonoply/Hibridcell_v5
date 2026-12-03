@@ -146,6 +146,12 @@ export function FreightEconomy() {
           ['Вложения оператора', rub(finance.operatorCapex)],
           ['Доля перевозчика в оснащении тягачей', rub(finance.carrierReceivers)],
           ['ФОТ HybridCell до запуска', rub(finance.launchPayroll)],
+          ['Собственные проводные станции', `${finance.wiredStations} × ${num(m.wiredInputKW)} кВт на парк из ${finance.trucks} тягачей`, [
+            `Потребность парка — ${num(finance.dailyWiredKWh, 1)} кВт·ч/сутки. Одна станция даёт ${num(finance.energyPerWiredStation, 1)} кВт·ч/сутки за ${num(terms.wiredChargingHours, 1)} ч на базе.`,
+            'Число станций = потребность парка / суточная выдача одной станции с округлением вверх.',
+          ]],
+          ['Вложения в собственную проводную зарядку', rub(finance.wiredBuildCost)],
+          ['Обслуживание собственной проводной зарядки', `${rub(finance.wiredMaintenanceAnnual)}/год`],
         ]}/>
         <button type="button" className="fe-reset fe-input-reset" onClick={() => setBudget(budgetDefaults)}><RotateCcw size={14} aria-hidden="true"/> Сбросить смету</button>
         <div className="fe-input-groups">

@@ -104,8 +104,8 @@ test('Automatic configuration preserves the equipment estimate and energy per ye
   const config = sizing(testInputs);
   const costs = estimate(config);
   assert.equal(costs.blocks, 2);
-  assert.equal(costs.inverters, 4_000_000);
-  assert.equal(costs.capex, 17_300_000);
+  assert.equal(costs.inverters, 3_000_000);
+  assert.equal(costs.capex, 14_300_000);
   assert.equal(costs.maintenance, 900_000);
   close(charging(testInputs, config).terminalEnergyKWh, 1_940_400);
 });

@@ -16,17 +16,20 @@ test('Target pilot tracks all three NPVs and splits the installed receivers even
   close(result.annualKWh, 1_848_000);
   close(result.annualRouteKWh, 1_683_000);
   assert.equal(result.trucks, 20);
+  assert.equal(costs.cabinets, 3_000_000);
+  assert.equal(costs.inverters, 3_000_000);
+  assert.equal(costs.connection, 1_000_000);
   assert.equal(result.operatorReceivers, 3_000_000);
   assert.equal(result.carrierReceivers, 3_000_000);
   assert.equal(result.receiverEquipment + result.receiverInstallation, 6_000_000);
   assert.equal(result.partnerWorks + result.moduleSales, costs.placesBudget + 500_000);
-  assert.equal(result.operatorCapex, 20_800_000);
+  assert.equal(result.operatorCapex, 17_800_000);
   assert.equal(result.equipmentSales, result.moduleSales + result.receiverEquipment);
   assert.equal(result.equipmentMargin, 434_805);
   close(result.developerNPV, 6_345_153.03);
-  close(result.operatorNPV, 6_806_989.72);
+  close(result.operatorNPV, 9_806_989.72);
   close(result.carrierNPV, 24_376_322.21);
-  close(result.totalNPV, 37_528_464.96);
+  close(result.totalNPV, 40_528_464.96);
 });
 
 test('Automatic power adds a 300 kW block as soon as it exceeds installed capacity', () => {
@@ -58,7 +61,7 @@ test('Installation surcharge has a floor and rises only with additional modules'
   assert.equal(larger.partnerPremium, 575_000);
   assert.equal(largerAgain.partnerPremium, 800_000);
   close(larger.developerNPV, 8_203_894.60);
-  close(larger.operatorNPV, 7_272_894.35);
+  close(larger.operatorNPV, 10_772_894.35);
   close(larger.carrierNPV, 7_912_466.22);
 });
 
@@ -79,7 +82,7 @@ test('Year zero includes launch payroll, and each year includes only recurring s
   close(result.royalties, 1_570_800);
   close(result.developer[10].cash, 1_470_800);
   close(result.developerNPV, -1_965_195 + 1_470_800 * tenYears);
-  close(result.operatorNPV, -20_800_000 + result.operatorCash * tenYears);
+  close(result.operatorNPV, -17_800_000 + result.operatorCash * tenYears);
   close(result.carrierNPV, 12_240_000 + result.carrierCash * tenYears);
   close(result.operator[1].presentValue, result.operatorCash / 1.12);
   close(result.operator[10].presentValue, result.operatorCash / 1.12 ** 10);
@@ -140,4 +143,27 @@ test('Charging assumptions feed both the energy model and the financial forecast
   assert.ok(site.service.groups[0].share > 0.5);
   close(result.annualKWh, site.service.energy * site.service.served * 220);
   close(result.operatorEnergy, result.annualKWh / 0.9 * 8.5);
+});
+
+
+test('The wired alternative sizes chargers for the assigned fleet and charges every installed wireless block', () => {
+  const pilot = evaluateChain();
+  assert.equal(pilot.wiredStations, 3);
+  assert.equal(pilot.energyPerWiredStation, 2565);
+  close(pilot.wiredBuildCost, 15_240_000);
+  assert.equal(pilot.wiredMaintenanceAnnual, 450_000);
+
+  const larger = chainSite({ ...chainPilotInput, visits: 150 });
+  const result = evaluateChain('new', larger);
+  assert.equal(result.trucks, 30);
+  assert.equal(result.wiredStations, 5);
+  close(result.wiredCapex, 22_733_333.33);
+  assert.equal(result.wiredMaintenance, 750_000);
+  const existing = evaluateChain('existing', larger);
+  assert.equal(existing.wiredBuildCost, result.wiredBuildCost);
+  assert.equal(existing.wiredCapex + existing.wiredMaintenance, 0);
+
+  const partialUse = chainSite({ ...chainPilotInput, manualGrid: 750 });
+  assert.equal(partialUse.costs.blocks, 3);
+  assert.equal(partialUse.costs.connection, 1_500_000);
 });

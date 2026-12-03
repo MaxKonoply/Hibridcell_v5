@@ -11,6 +11,7 @@ export const commercialDefaults = {
   operatorReceiverShare: 0.5,
   equipmentMarginPercent: 7,
   royalty: 0.85,
+  wiredChargingHours: 18,
   years: freight.years,
   discount: freight.discount,
 };
@@ -20,8 +21,11 @@ const { placeBudget, ...siteCosts } = freight.equipment;
 const modulePrice = 235_250;
 export const budgetDefaults = {
   ...siteCosts,
-  wiredCapex: 15_240_000,
-  wiredMaintenance: 450_000,
+  wiredStationPrice: 2_200_000,
+  wiredStationInstall: 480_000,
+  wiredConnectionForThree: 3_200_000,
+  wiredDesign: 4_000_000,
+  wiredMaintenancePerStation: 150_000,
   modulePrice,
   receiverPrice: 240_000,
   receiverInstall: 60_000,
@@ -75,10 +79,18 @@ export function evaluateChain(alternative: ChargingAlternative = 'new', site = p
   const receiverCapex = receiverEquipment + receiverInstallation;
   const operatorReceivers = receiverCapex * terms.operatorReceiverShare;
   const carrierReceivers = receiverCapex - operatorReceivers;
-  const wiredCapex = usesCharging && alternative === 'new' ? budget.wiredCapex : 0;
+  const dailyWiredKWh = trucks * terms.visitsPerTruck * service.need;
+  const energyPerWiredStation = settings.wiredInputKW * settings.wiredEfficiency * terms.wiredChargingHours;
+  const wiredStations = Math.ceil(dailyWiredKWh / energyPerWiredStation);
+  const wiredBuildCost = wiredStations > 0
+    ? budget.wiredDesign + wiredStations * (budget.wiredStationPrice + budget.wiredStationInstall + budget.wiredConnectionForThree / 3)
+    : 0;
+  const avoidsBuildingWired = usesCharging && alternative === 'new';
+  const wiredCapex = avoidsBuildingWired ? wiredBuildCost : 0;
   const annualRouteKWh = service.routeEnergy * service.served * settings.workDays;
   const wiredEnergy = annualRouteKWh / settings.wiredEfficiency * carrierGridRate;
-  const wiredMaintenance = usesCharging && alternative === 'new' ? budget.wiredMaintenance : 0;
+  const wiredMaintenanceAnnual = wiredStations * budget.wiredMaintenancePerStation;
+  const wiredMaintenance = avoidsBuildingWired ? wiredMaintenanceAnnual : 0;
   const comparisonAnnual = wiredEnergy + wiredMaintenance;
 
   const annualVisits = service.served * settings.workDays;
@@ -121,6 +133,7 @@ export function evaluateChain(alternative: ChargingAlternative = 'new', site = p
     trucks, annualKWh, annualRouteKWh, equipmentSales, equipmentMargin, moduleSales, receiverEquipment, receiverInstallation,
     partnerWorks, partnerPremium, operatorCapex, operatorReceivers, carrierReceivers,
     developmentPayroll, deploymentPayroll, launchPayroll, wiredCapex, wiredEnergy,
+    wiredStations, dailyWiredKWh, energyPerWiredStation, wiredBuildCost, wiredMaintenanceAnnual,
     wiredMaintenance, operatorEnergy, operatorAnnual, chargingRevenue, extraMargin, loadedHours, productiveMinutes, royalties,
     minimumProductiveMinutes: usesCharging && terms.marginPerHour > 0
       ? Math.max(0, (chargingRevenue - comparisonAnnual - carrier[0].cash / annuity) * 60 / (annualVisits * terms.marginPerHour))
