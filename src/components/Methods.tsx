@@ -3,6 +3,9 @@ import {ArrowUpRight,X} from 'lucide-react';
 import {sources} from '../data';
 import {DiagnosticComparison} from './Study';
 import {DEFAULT_DIAGNOSTIC} from '../models/diagnostics';
+import {equipmentMarginPercent,initialChain} from '../models/freightChain';
+import {freight} from '../models/freightEconomy';
+import {num,rub} from './freightFormulas';
 import './methodTypography.css';
 
 const topics=[
@@ -325,6 +328,19 @@ export function Methods({close,initialTopic='power'}:{close:()=>void;initialTopi
    </article>}
 
    {topic==='economics'&&<article aria-label="Экономический расчёт">
+    <h3>Экономика грузового терминала</h3>
+    <p>HybridCell сравнивается с новой или действующей собственной проводной станцией при одинаковом объёме энергии на батарее. Для действующей станции стартовые вложения и сохраняющееся обслуживание не считаются экономией.</p>
+    <Equation label="NPV равен денежному потоку в год ноль плюс сумме дисконтированных потоков за все годы">
+     NPV = CF<sub>0</sub> + ∑<sub>t=1</sub><sup>{freight.years}</sup> <Fraction numerator={<>CF<sub>t</sub></>} denominator={<>(1 + r)<sup>t</sup></>}/>
+    </Equation>
+    <p>В год 0 учитываем капвложения и разовые платежи. Затем дисконтируем каждый из {freight.years} годовых потоков по ставке {num(freight.discount * 100)}%. Потоки предполагают постоянные цены и объёмы. Расчёт до налогов, без замен и остаточной стоимости.</p>
+    <p>Перевозчик платит оператору {num(initialChain.hybridRate,2)} ₽ за кВт·ч на батарее. Оператор из этой выручки перечисляет разработчику {num(initialChain.royalty,2)} ₽ за тот же кВт·ч. Разработчик получает {equipmentMarginPercent}% маржи от цены своей поставки в год 0 и закладывает {rub(initialChain.developerAnnual)} в год на поддержку одного терминала.</p>
+    <p>Из сети требуется энергия на батарее, делённая на КПД: {num(freight.wirelessEfficiency * 100)}% у HybridCell и {num(freight.wiredEfficiency * 100)}% у провода. При {num(initialChain.gridRate,2)} ₽/кВт·ч из сети это {num(initialChain.gridRate / freight.wirelessEfficiency,2)} и {num(initialChain.wiredGridRate / freight.wiredEfficiency,2)} ₽ за кВт·ч на батарее, до расходов на инфраструктуру.</p>
+    <details><summary>Что проверить на пилоте</summary>
+     <p>КПД HybridCell — проектное допущение. Измерьте энергию по счётчику площадки и на стороне батареи за весь рабочий цикл. Пара инверторов за 2 млн ₽ и силовой комплект до 300 кВт — предварительная архитектура. Потребуются спецификация, смета и счёт за электроэнергию с платой за мощность, если она применяется.</p>
+     <p>Прибытия в модели распределены равномерно, мощность делится между активными машинами. При {freight.wiredInputKW} кВт на входе проводу нужно около {num(freight.targetKWh / (freight.wiredInputKW * freight.wiredEfficiency) * 60,1)} минуты на передачу {freight.targetKWh} кВт·ч. Базовые {initialChain.freedMinutes} минут экономии включают время сверх самой зарядки. Оба режима надо сравнить по полной смене. Прибыль учитывается, когда высвобожденное время превращается в оплаченные заказы.</p>
+     <p>Расходы на поддержку соответствуют ограниченному объёму работ разработчика. Выезды, запчасти, гарантийные работы и разработку продукта нужно оценить отдельно с учётом того, кто их оплачивает. Для маржи от поставки нужны цены поставщиков и полная себестоимость оборудования.</p>
+    </details>
     <h3>Экономика диагностики</h3>
     <h4>Годовой эффект</h4>
     <Equation label="Ожидаемое число предотвращённых отказов в год">A<sub>год</sub> = N × (λ/100) × q × p</Equation>
@@ -393,6 +409,13 @@ export function Methods({close,initialTopic='power'}:{close:()=>void;initialTopi
     <p>Автоматические тесты проверяют баланс мощности, ограничения регулятора, поле одиночного прямоугольного витка, диагностические запреты и порог безубыточности. В проверенных сочетаниях параметров расчёт взаимной индуктивности расходится менее чем на 4 % с расчётом на сетке в четыре раза плотнее.</p>
     <p>Реальные потери и нагрев, электромагнитная совместимость, изоляция, прочность дорожного модуля, мороз, реагенты и работа электродов требуют проверки на прототипе. Толщины слоёв и путь влаги показаны схематично.</p>
     <p>Сопоставление с измерениями прототипа и независимым полевым решателем остаётся открытым. Подтверждение соответствия стандартам требует отдельных испытаний.</p>
+    <section className="sources" aria-label="Источники грузовой экономики">
+     <h4>Грузовая зарядка и экономика</h4>
+     <a href="https://inldigitallibrary.inl.gov/content/uploads/50/2026/04/Sort_98375.pdf" target="_blank" rel="noreferrer"><div><strong>INL и ORNL · EVSE Characterization</strong><p>Проводная установка показала пиковый КПД 95,1% от AC до DC. Отчёт также описывает лабораторный беспроводной стенд 100 кВт. Для терминала нужны собственные измерения на той же границе учёта.</p></div><ArrowUpRight size={16} aria-hidden="true"/></a>
+     <a href="https://www.nrel.gov/docs/fy24osti/87525.pdf" target="_blank" rel="noreferrer"><div><strong>NREL · зарядка грузовиков на базе и в ходе операций</strong><p>Зарядку можно совмещать с погрузкой, разгрузкой или перерывом. Экономия оплачиваемого времени зависит от графика перевозчика.</p></div><ArrowUpRight size={16} aria-hidden="true"/></a>
+     <a href="https://ess-energy.ru/tarify/moskovskaya-oblast" target="_blank" rel="noreferrer"><div><strong>Цена энергии для юрлиц Московской области</strong><p>8,89 ₽/кВт·ч — ориентир для уровня СН2 без НДС за октябрь 2026 года. Для пилота используется полная цена из договора или счёта площадки.</p></div><ArrowUpRight size={16} aria-hidden="true"/></a>
+     <a href="https://elli.npoelm.ru/solutions/biznes-centr" target="_blank" rel="noreferrer"><div><strong>ELLI · оборудование и монтаж</strong><p>Ориентир для предпроектной сметы проводной станции. Комплектацию, монтаж и подключение нужно подтвердить коммерческим предложением.</p></div><ArrowUpRight size={16} aria-hidden="true"/></a>
+    </section>
     <section className="sources" aria-label="Документы и публикации">
      <h4>Документы и публикации</h4>
      {sources.map(source=><a href={source.url} key={source.url} target="_blank" rel="noreferrer"><div><strong>{source.title}</strong><p>{source.text}</p></div><ArrowUpRight size={16} aria-hidden="true"/></a>)}

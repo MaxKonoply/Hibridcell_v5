@@ -11,53 +11,60 @@ test('Pilot reproduces the comparison against a new cable station and the hourly
   const base = evaluateChain(initialChain);
   close(base.annualKWh, 1_320_000);
   assert.equal(chainSite(chainPilotInput).costs.capex, 16_500_000);
-  assert.equal(base.developerNPV, 0);
-  close(base.operatorNPV, 2_188_112.67);
-  close(base.carrierNPV, 2_526_394.35);
-  close(base.totalNPV, 4_714_507.02);
+  close(base.equipmentMargin, 931_000);
+  close(base.royalties, 1_320_000);
+  close(base.developerCash, 1_220_000);
+  close(base.chargingRevenue, 21_120_000);
+  close(base.operatorEnergy, 1_320_000 / 0.83 * 8.89);
+  close(base.developerNPV, 7_824_272.09);
+  close(base.operatorNPV, 10_404_592.11);
+  close(base.carrierNPV, -10_895_194.78);
+  close(base.totalNPV, 7_333_669.42);
   const high = evaluateChain({ ...initialChain, marginPerHour: 1000 });
   close(high.extraMargin, 11_000_000);
-  close(high.totalNPV, 42_005_979.00);
+  close(high.totalNPV, 44_625_141.41);
 });
 
 test('Royalties and the license transfer NPV only between operator and developer', () => {
   const prior = evaluateChain(initialChain);
   const licence = 500_000;
-  const royalty = 0.1;
+  const royalty = initialChain.royalty + 0.1;
   const shifted = evaluateChain({ ...initialChain, licence, royalty });
-  const shiftedNPV = licence + royalty * prior.annualKWh * annuity;
-  close(shifted.developerNPV, shiftedNPV);
+  const shiftedNPV = licence + (royalty - initialChain.royalty) * prior.annualKWh * annuity;
+  close(shifted.developerNPV, prior.developerNPV + shiftedNPV);
   close(shifted.operatorNPV, prior.operatorNPV - shiftedNPV);
   close(shifted.carrierNPV, prior.carrierNPV);
   close(shifted.totalNPV, prior.totalNPV);
 
-  const actualCost = evaluateChain({ ...initialChain, licence, royalty, developerInvestment: 200_000, developerAnnual: 50_000 });
+  const actualCost = evaluateChain({ ...initialChain, licence, royalty, developerInvestment: 200_000, developerAnnual: 150_000 });
   close(actualCost.totalNPV, shifted.totalNPV - 200_000 - 50_000 * annuity);
 
-  const supplier = evaluateChain({ ...initialChain, equipmentSales: 3_000_000, equipmentMarginPercent: 10 });
-  close(supplier.equipmentMargin, 300_000);
+  const supplier = evaluateChain({ ...initialChain, equipmentSales: 3_000_000 });
+  close(supplier.equipmentMargin, 210_000);
   assert.equal(supplier.developer.length, 11);
-  close(supplier.developer[0].presentValue, 300_000);
+  close(supplier.developer[0].presentValue, 210_000);
   close(supplier.operator[0].presentValue, -16_500_000);
   close(supplier.carrier[0].presentValue, 11_240_000);
-  close(supplier.developer[1].presentValue, 0);
+  close(supplier.developer[1].presentValue, 1_220_000 / 1.12);
   close(supplier.operator[1].presentValue, supplier.operatorCash / 1.12);
   close(supplier.carrier[10].presentValue, supplier.carrierCash / 1.12 ** 10);
   close(supplier.operatorNPV, prior.operatorNPV);
   close(supplier.carrierNPV, prior.carrierNPV);
-  close(supplier.developerNPV, 300_000);
-  close(supplier.totalNPV, prior.totalNPV + 300_000);
-  close(evaluateChain({ ...initialChain, equipmentMarginPercent: 10 }).equipmentMargin, 1_330_000);
-  close(evaluateChain({ ...initialChain, equipmentSales: 0, equipmentMarginPercent: 10 }).developerNPV, 0);
+  close(supplier.developerNPV, prior.developerNPV - 721_000);
+  close(supplier.totalNPV, prior.totalNPV - 721_000);
+  close(evaluateChain({ ...initialChain, equipmentSales: 0 }).developerNPV, 1_220_000 * annuity);
 });
 
 test('An existing station offers no avoided investment and unpaid time carries no margin', () => {
   const base = evaluateChain(initialChain);
   const existing = evaluateChain({ ...initialChain, alternative: 'existing' });
   assert.equal(existing.wiredCapex, 0);
-  close(existing.carrierNPV, base.carrierNPV - initialChain.wiredCapex);
+  assert.equal(existing.wiredMaintenance, 0);
+  close(existing.carrierNPV, base.carrierNPV - initialChain.wiredCapex - initialChain.wiredMaintenance * annuity);
+  const closed = evaluateChain({ ...initialChain, alternative: 'existing', existingWiredMaintenance: 450_000 });
+  close(closed.carrierNPV, base.carrierNPV - initialChain.wiredCapex);
   const unpaid = evaluateChain({ ...initialChain, alternative: 'existing', productivePercent: 0 });
-  close(unpaid.comparisonAnnual, unpaid.annualKWh / 0.94 * 8.89 + 450_000);
+  close(unpaid.comparisonAnnual, unpaid.annualKWh / 0.95 * 8.89);
   assert.equal(unpaid.extraMargin, 0);
   assert.equal(unpaid.loadedHours, 0);
 });
@@ -65,6 +72,7 @@ test('An existing station offers no avoided investment and unpaid time carries n
 test('NPV adds all ten discounted annual flows and treats year zero separately', () => {
   const a = evaluateChain(initialChain);
   const tenYears = (1 - 1 / 1.12 ** 10) / 0.12;
+  close(a.developerNPV, 931_000 + 1_220_000 * tenYears);
   close(a.operatorNPV, -16_500_000 + a.operatorCash * tenYears);
   close(a.carrierNPV, 11_240_000 + a.carrierCash * tenYears);
   close(a.operator[1].presentValue, a.operatorCash / 1.12);
@@ -79,7 +87,7 @@ test('Changing the terminal flow updates the park and NPV, including zero flow',
   close(small.annualKWh, 660_000);
   assert.equal(idle.wiredCapex, 0);
   assert.equal(idle.receiverCapex, 0);
-  assert.equal(idle.totalNPV, 0);
+  close(idle.totalNPV, -100_000 * annuity);
   assert.equal(idle.carrierNPVPerTruck, 0);
 });
 
@@ -90,4 +98,8 @@ test('Own electricity price affects only the carrier and break-even prices recon
   assert.ok(expensiveWire.carrierNPV > a.carrierNPV);
   close(evaluateChain({ ...initialChain, hybridRate: a.operatorMinimumRate! }).operatorNPV, 0);
   close(evaluateChain({ ...initialChain, hybridRate: a.carrierMaximumRate! }).carrierNPV, 0);
+  for (const alternative of ['new', 'existing'] as const) {
+    const scenario = evaluateChain({ ...initialChain, alternative });
+    close(evaluateChain({ ...initialChain, alternative, marginPerHour: scenario.carrierMinimumHourlyMargin! }).carrierNPV, 0);
+  }
 });

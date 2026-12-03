@@ -1,6 +1,7 @@
 import { annuity, charging, estimate, freight, initialInputs, sizing, type TerminalInputs } from './freightEconomy';
 
 export const chainPilotInput: TerminalInputs = { ...initialInputs, manualGrid: 480 };
+export const equipmentMarginPercent = 7;
 
 export function chainSite(input: TerminalInputs) {
   const config = sizing(input);
@@ -19,11 +20,11 @@ export type ChainInputs = {
   visitsPerTruck: number;
   wiredCapex: number;
   wiredMaintenance: number;
+  existingWiredMaintenance: number;
   freedMinutes: number;
   productivePercent: number;
   marginPerHour: number;
   equipmentSales: number | null;
-  equipmentMarginPercent: number;
   licence: number;
   royalty: number;
   developerInvestment: number;
@@ -34,19 +35,19 @@ export const initialChain: ChainInputs = {
   alternative: 'new',
   gridRate: 8.89,
   wiredGridRate: 8.89,
-  hybridRate: 14.3,
+  hybridRate: 16,
   visitsPerTruck: 5,
   wiredCapex: 3 * (2_200_000 + 480_000) + pilot.costs.connection + pilot.costs.design,
   wiredMaintenance: 450_000,
+  existingWiredMaintenance: 0,
   freedMinutes: 25,
   productivePercent: 100,
   marginPerHour: 400,
   equipmentSales: null,
-  equipmentMarginPercent: 0,
   licence: 0,
-  royalty: 0,
+  royalty: 1,
   developerInvestment: 0,
-  developerAnnual: 0,
+  developerAnnual: 100_000,
 };
 
 export function discountCashFlows(cashFlows: readonly number[], discount: number) {
@@ -67,7 +68,9 @@ export function evaluateChain(input: ChainInputs, site = pilot) {
   const receiverCapex = usesCharging ? trucks * freight.equipment.receiver : 0;
   const wiredCapex = usesCharging && input.alternative === 'new' ? input.wiredCapex : 0;
   const wiredEnergy = annualKWh / freight.wiredEfficiency * input.wiredGridRate;
-  const wiredMaintenance = usesCharging ? input.wiredMaintenance : 0;
+  const wiredMaintenance = usesCharging
+    ? input.alternative === 'new' ? input.wiredMaintenance : input.existingWiredMaintenance
+    : 0;
   const comparisonAnnual = wiredEnergy + wiredMaintenance;
 
   const freedHours = annualKWh / freight.targetKWh * input.freedMinutes / 60;
@@ -84,7 +87,7 @@ export function evaluateChain(input: ChainInputs, site = pilot) {
 
   const equipmentBudget = costs.modules + costs.cabinets + costs.inverters + receiverCapex;
   const equipmentSales = Math.min(input.equipmentSales ?? equipmentBudget, equipmentBudget);
-  const equipmentMargin = equipmentSales * input.equipmentMarginPercent / 100;
+  const equipmentMargin = equipmentSales * equipmentMarginPercent / 100;
   const developerInitial = equipmentMargin + input.licence - input.developerInvestment;
   const operatorInitial = -costs.capex - input.licence;
   const carrierInitial = wiredCapex - receiverCapex;
@@ -107,5 +110,8 @@ export function evaluateChain(input: ChainInputs, site = pilot) {
     extraMargin, freedHours, loadedHours, royalties, equipmentMargin,
     operatorMinimumRate: usesCharging ? (operatorEnergy + operatorAnnual + royalties - operatorInitial / annuity) / annualKWh : null,
     carrierMaximumRate: usesCharging ? (comparisonAnnual + extraMargin + carrierInitial / annuity) / annualKWh : null,
+    carrierMinimumHourlyMargin: loadedHours > 0
+      ? Math.max(0, (chargingRevenue - comparisonAnnual - carrierInitial / annuity) / loadedHours)
+      : null,
   };
 }

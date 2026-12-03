@@ -276,7 +276,7 @@ export default function App(){
   <RouteStudy/>):analysisTab==='freight'?<FreightEconomy/>:
   <EconomyWorkspace settings={eco} setSettings={setEco} open={tool==='economics'} onClose={()=>setTool('')}/>}
  </div></div></div>}
- <footer><span>HybridCell</span><button onClick={()=>setModal('power')}>Модель, допущения и источники<ArrowUpRight size={15}/></button></footer>
+ <footer><span>HybridCell</span></footer>
  </main>
  {notice&&<div className="toast" role="status"><Check size={18}/>{notice}</div>}
  <dialog className={modal==='about'?'methods-dialog about-dialog':'methods-dialog'} aria-labelledby="methods-title" ref={dialog} onCancel={()=>setModal(null)} onClick={ev=>{if(ev.target===ev.currentTarget)setModal(null);}}>

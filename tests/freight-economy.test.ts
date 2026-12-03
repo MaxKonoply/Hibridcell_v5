@@ -48,16 +48,16 @@ test('Zero or limited grid changes energy but keeps physical capacity and honors
   assert.equal(zero.physical, 102);
   assert.equal(zero.served, 100);
   assert.equal(limited.physical, 102);
-  assert.equal(limited.energyCapacity, 57);
+  assert.equal(limited.energyCapacity, 59);
   assert.equal(limited.peakKW, 300);
-  close(limited.energy, 28.8);
+  close(limited.energy, 29.88);
   assert.equal(sizing({ ...limitedGrid, visits: 200 }).availableKW, 300);
   assert.equal(sizing(manualLarge).inputKW, (baseConfig.waitPlaces + baseConfig.dockPlaces) * m.moduleKW);
 });
 
 test('Grid power is shared equally, released to active trucks, and capped at each module', () => {
   assert.equal(sharedInputKW(300, 5), 60);
-  assert.equal(sharedInputKW(300, 5) * m.wirelessEfficiency, 48);
+  close(sharedInputKW(300, 5) * m.wirelessEfficiency, 49.8);
   assert.equal(sharedInputKW(300, 4), 75);
   assert.equal(sharedInputKW(300, 1), 150);
   assert.equal(sharedInputKW(300, 0), 0);
@@ -74,8 +74,8 @@ test('Charging respects free battery capacity, reserve, energy need and both dwe
   assert.equal(demandFor(1).target, 0);
   assert.equal(demandFor(0.35, 0).need, 0);
   close(demandFor(0.99, 500).need, 4);
-  close(base.groups[1].wait, 14);
-  close(base.groups[1].dock, 36);
+  close(base.groups[1].wait, 14.525);
+  close(base.groups[1].dock, 35.475);
   const zeroWait = { ...initialInputs, wait: 0 };
   const waitResult = charging(zeroWait, sizing(zeroWait));
   assert.equal(sizing(zeroWait).waitPlaces, 0);
@@ -90,11 +90,11 @@ test('Fixed configuration stops service at the physical ceiling independently of
   const config = sizing(initialInputs);
   const atCeiling = charging(initialInputs, config, 102);
   assert.equal(atCeiling.served, 102);
-  assert.equal(atCeiling.energyCapacity, 115);
+  assert.equal(atCeiling.energyCapacity, 119);
   assert.deepEqual(charging(initialInputs, config, 300), atCeiling);
   const constrained = charging(initialInputs, { ...config, inputKW: 300 }, 300);
   assert.equal(constrained.served, 102);
-  assert.equal(constrained.energyCapacity, 57);
+  assert.equal(constrained.energyCapacity, 59);
   assert.ok(constrained.terminalEnergyKWh <= 300 * effectiveHours * m.wirelessEfficiency * m.workDays + 1e-6);
 });
 

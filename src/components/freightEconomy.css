@@ -218,7 +218,7 @@
 .fe-disclosure > summary svg { color: var(--muted); flex: 0 0 auto; }
 .fe-disclosure[open] > summary { margin: 0 0 7px; color: var(--accent); }
 .fe-disclosure-content { padding-bottom: 15px; }
-.fe-detail-columns h4, .fe-method h4 { margin: 4px 0 8px; font-size: 13px; font-weight: 650; }
+.fe-detail-columns h4 { margin: 4px 0 8px; font-size: 13px; font-weight: 650; }
 
 .fe-readings { margin: 0; }
 .fe-readings > div {
@@ -246,10 +246,6 @@
 .fe-charge-label { color: var(--muted); }
 .fe-table-value { display: inline-flex; align-items: center; justify-content: end; gap: 2px; }
 .fe-note { margin-top: 10px; max-width: 90ch; color: var(--muted); font-size: 12px; }
-.fe-method { max-width: 88ch; font-size: 13px; }
-.fe-method p { margin: 4px 0 12px; color: var(--muted); }
-.fe-method ul { margin: 0 0 14px; padding-left: 20px; }
-.fe-method a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 
 .fe-popover, dialog.fe-dialog {
   font: 13px/1.5 Onest, sans-serif;

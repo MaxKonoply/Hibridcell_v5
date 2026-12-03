@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ChevronDown, RotateCcw } from 'lucide-react';
 import { freight } from '../models/freightEconomy';
-import { evaluateChain, initialChain, type chainSite, type ChainInputs, type ChargingAlternative } from '../models/freightChain';
+import { equipmentMarginPercent, evaluateChain, initialChain, type chainSite, type ChainInputs, type ChargingAlternative } from '../models/freightChain';
 import { Chart } from './Chart';
 import { NumberInput } from './Controls';
 import { FreightFormula } from './FreightFormula';
@@ -32,11 +32,9 @@ const operatingFields: Field[] = [
   { key: 'productivePercent', label: 'Доля времени, занятого заказами', unit: '%', max: 100 },
 ];
 const wiredCapexField: Field = { key: 'wiredCapex', label: 'Вложения в проводную станцию', unit: 'млн ₽', max: 100, step: 0.01, scale: 1e6 };
-const wiredMaintenanceField: Field = { key: 'wiredMaintenance', label: 'Избегаемое обслуживание своей станции', unit: 'тыс. ₽/год', max: 10_000, scale: 1000 };
 const developerFields: Field[] = [
-  { key: 'equipmentMarginPercent', label: 'Маржа от поставки', unit: '%', max: 100, step: 0.1 },
   { key: 'licence', label: 'Разовый платёж от оператора', unit: 'тыс. ₽', max: 100_000, scale: 1000 },
-  { key: 'royalty', label: 'Платёж за переданную энергию', unit: '₽/кВт·ч', max: 100, step: 0.01 },
+  { key: 'royalty', label: 'Платёж за энергию на батарее', unit: '₽/кВт·ч', max: 100, step: 0.01 },
   { key: 'developerInvestment', label: 'Вложения разработчика', unit: 'тыс. ₽', max: 100_000, scale: 1000 },
   { key: 'developerAnnual', label: 'Расходы разработчика на поддержку', unit: 'тыс. ₽/год', max: 10_000, scale: 1000 },
 ];
@@ -60,7 +58,7 @@ export function FreightChain({ site }: { site: ReturnType<typeof chainSite> }) {
       annual: x.developerCash,
       caption: 'Оборудование, лицензия и поддержка пилота',
       formula: [
-        `Маржа в рублях = ${rub(x.equipmentSales)} × ${num(input.equipmentMarginPercent, 1)}% = ${rub(x.equipmentMargin)}. Она учитывается один раз, в год 0.`,
+        `Маржа в рублях = ${rub(x.equipmentSales)} × ${equipmentMarginPercent}% = ${rub(x.equipmentMargin)}. Она учитывается один раз, в год 0.`,
         `Поток в год 0 = маржа от поставки + плата за лицензию − вложения разработчика = ${rub(x.developer[0].cash)}.`,
         `Поток в каждом из следующих лет = платежи за энергию (${rub(x.royalties)}) − поддержка (${rub(input.developerAnnual)}) = ${rub(x.developerCash)}.`,
       ],
@@ -73,6 +71,7 @@ export function FreightChain({ site }: { site: ReturnType<typeof chainSite> }) {
       caption: 'Инфраструктура и продажа зарядки',
       formula: [
         `Выручка за год = ${num(x.annualKWh)} кВт·ч × ${num(input.hybridRate, 2)} ₽/кВт·ч = ${rub(x.chargingRevenue)}.`,
+        `Энергия из сети = ${num(x.annualKWh)} кВт·ч / ${num(freight.wirelessEfficiency, 2)} × ${num(input.gridRate, 2)} ₽/кВт·ч = ${rub(x.operatorEnergy)}.`,
         `Из выручки вычитаются энергия из сети (${rub(x.operatorEnergy)}), эксплуатация (${rub(x.operatorAnnual)}) и платёж разработчику (${rub(x.royalties)}).`,
         `Поток в год 0 = −(${rub(site.costs.capex)} за инфраструктуру + ${rub(input.licence)} за лицензию) = ${rub(x.operator[0].cash)}.`,
       ],
@@ -86,7 +85,7 @@ export function FreightChain({ site }: { site: ReturnType<typeof chainSite> }) {
       formula: [
         `Собственная станция за год: ${num(x.annualKWh)} кВт·ч / ${num(freight.wiredEfficiency, 2)} × ${num(input.wiredGridRate, 2)} ₽/кВт·ч = ${rub(x.wiredEnergy)} за энергию. Плюс ${rub(x.wiredMaintenance)} избегаемых затрат на обслуживание.`,
         `Годовой эффект = ${rub(x.comparisonAnnual)} − ${rub(x.chargingRevenue)} + ${rub(x.extraMargin)} = ${rub(x.carrierCash)}.`,
-        `${num(x.loadedHours, 1)} продуктивных ч/год × ${rub(input.marginPerHour)}/ч = ${rub(x.extraMargin)}. Время определяется по разнице между целыми сменами.`,
+        `${num(x.loadedHours, 1)} продуктивных ч/год × ${rub(input.marginPerHour)}/ч = ${rub(x.extraMargin)}. Допущение о времени проверяется сравнением полных смен.`,
         `Поток в год 0 = ${rub(x.wiredCapex)} избегаемых вложений в свою станцию − ${rub(x.receiverCapex)} за приёмники = ${rub(x.carrier[0].cash)}.`,
       ],
     },
@@ -118,7 +117,7 @@ export function FreightChain({ site }: { site: ReturnType<typeof chainSite> }) {
           </FreightFormula>
         </dt>
         <dd data-tone={value > 0 ? 'gain' : value < 0 ? 'loss' : undefined}><strong>{million(value)}</strong></dd>
-        <dd className="fe-chain-annual">Поток в годах 1–{freight.years} <strong>{rub(annual)}</strong></dd>
+        <dd className="fe-chain-annual">Поток в каждом из лет 1–{freight.years} <strong>{rub(annual)}</strong></dd>
         <dd className="fe-chain-caption">{caption}</dd>
       </div>)}
     </dl>
@@ -131,6 +130,8 @@ export function FreightChain({ site }: { site: ReturnType<typeof chainSite> }) {
         <p>{rub(x.developerNPV)} + ({rub(x.operatorNPV)}) + ({rub(x.carrierNPV)}) = {rub(x.totalNPV)}.</p>
       </FreightFormula>
     </div>
+
+    <p className="fe-chain-period">КПД от сети до батареи: HybridCell {num(freight.wirelessEfficiency * 100)}%, проводная зарядка {num(freight.wiredEfficiency * 100)}%. Из тарифа перевозчика оператор перечисляет разработчику {num(input.royalty, 2)} ₽ за кВт·ч на батарее.</p>
 
     <details className="fe-disclosure fe-chain-settings">
       <summary>Допущения и платежи<ChevronDown size={17} aria-hidden="true"/></summary>
@@ -145,12 +146,13 @@ export function FreightChain({ site }: { site: ReturnType<typeof chainSite> }) {
           {numeric({ key: 'marginPerHour', label: 'Прибыль от заказа за продуктивный час', unit: '₽/ч', max: 10_000 })}
           {operatingFields.map(numeric)}
           {input.alternative === 'new' && numeric(wiredCapexField)}
-          {numeric(wiredMaintenanceField)}
+          {numeric({ key: input.alternative === 'new' ? 'wiredMaintenance' : 'existingWiredMaintenance',
+            label: 'Избегаемое обслуживание своей станции', unit: 'тыс. ₽/год', max: 10_000, scale: 1000 })}
           <p>Укажите затраты своей станции для выбранного потока. Сравнение учитывает одинаковый объём энергии на батареях и только те вложения и расходы, которых можно избежать.</p>
         </div>
         <div>
           <h3>Экономика разработчика</h3>
-          <p>Маржа — доля прибыли в цене поставки. Стоимость поставки по умолчанию включает модули, шкафы, инверторы и приёмники на {million(x.equipmentBudget)}. Укажите свою часть оборудования, если остальное поставляют другие компании.</p>
+          <p>Маржа фиксирована на уровне <strong>{equipmentMarginPercent}% от цены поставки</strong>. Стоимость поставки по умолчанию включает модули, шкафы, инверторы и приёмники на {million(x.equipmentBudget)}. Укажите свою часть оборудования, если остальное поставляют другие компании.</p>
           {numeric({ key: 'equipmentSales', label: 'Стоимость поставки разработчика', unit: 'млн ₽', max: x.equipmentBudget / 1e6, step: 0.01, scale: 1e6 })}
           {developerFields.map(numeric)}
           <p>Разовая прибыль от поставки <strong>{rub(x.equipmentMargin)}</strong>. Платежи за лицензию и за кВт·ч учитываются у оператора отдельным расходом.</p>
@@ -161,6 +163,8 @@ export function FreightChain({ site }: { site: ReturnType<typeof chainSite> }) {
     {x.operatorMinimumRate !== null && x.carrierMaximumRate !== null && <p className="fe-chain-period">
       Тариф для NPV ≥ 0 у оператора — от {num(x.operatorMinimumRate, 3)} ₽/кВт·ч. Предел перевозчика — {num(x.carrierMaximumRate, 3)} ₽/кВт·ч.
       {x.operatorMinimumRate > x.carrierMaximumRate && ' При заданных условиях общего диапазона нет.'}
+      {x.carrierMinimumHourlyMargin !== null && x.carrierMinimumHourlyMargin > 0 &&
+        ` При текущем тарифе перевозчику нужно от ${Math.ceil(x.carrierMinimumHourlyMargin).toLocaleString('ru-RU')} ₽ прибыли за продуктивный час.`}
     </p>}
 
     <details className="fe-disclosure">
