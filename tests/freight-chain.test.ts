@@ -12,8 +12,8 @@ test('Target pilot tracks all three NPVs and splits the installed receivers even
   const { costs, config } = chainSite(chainPilotInput);
   assert.equal(chainPilotInput.manualGrid, null);
   assert.equal(config.availableKW, 600);
-  close(result.annualKWh, 1_972_080);
-  close(result.annualRouteKWh, 1_856_408.4);
+  close(result.annualKWh, 1_988_514);
+  close(result.annualRouteKWh, 1_863_328.5);
   assert.equal(result.trucks, 20);
   assert.equal(result.operatorReceivers, 3_000_000);
   assert.equal(result.carrierReceivers, 3_000_000);
@@ -22,10 +22,10 @@ test('Target pilot tracks all three NPVs and splits the installed receivers even
   assert.equal(result.operatorCapex, 20_800_000);
   assert.equal(result.equipmentSales, result.moduleSales + result.receiverEquipment);
   assert.equal(result.equipmentMargin, 434_805);
-  close(result.developerNPV, 6_941_070.75);
-  close(result.operatorNPV, 4_636_377.44);
-  close(result.carrierNPV, 21_685_481.86);
-  close(result.totalNPV, 33_262_930.05);
+  close(result.developerNPV, 7_019_998.15);
+  close(result.operatorNPV, 4_890_723.92);
+  close(result.carrierNPV, 20_977_346.83);
+  close(result.totalNPV, 32_888_068.91);
 });
 
 test('Automatic power adds a 300 kW block as soon as it exceeds installed capacity', () => {
@@ -51,9 +51,9 @@ test('Installation surcharge has a floor and rises only with additional modules'
   assert.equal(base.partnerPremium, 500_000);
   assert.equal(larger.partnerPremium, 650_000);
   assert.equal(largerAgain.partnerPremium, 800_000);
-  close(larger.developerNPV, 8_935_463.36);
-  close(larger.operatorNPV, 3_395_626.16);
-  close(larger.carrierNPV, 4_027_406.59);
+  close(larger.developerNPV, 9_014_390.76);
+  close(larger.operatorNPV, 3_649_972.65);
+  close(larger.carrierNPV, 3_348_705.22);
 });
 
 test('An existing station offers no avoided investment or maintenance', () => {
@@ -61,7 +61,7 @@ test('An existing station offers no avoided investment or maintenance', () => {
   assert.equal(existing.wiredCapex, 0);
   assert.equal(existing.wiredMaintenance, 0);
   assert.equal(existing.carrier[0].cash, -3_000_000);
-  close(existing.carrierNPV, 3_902_881.49);
+  close(existing.carrierNPV, 3_194_746.47);
 });
 
 test('Year zero includes launch payroll, and each year includes only recurring support', () => {
@@ -70,9 +70,9 @@ test('Year zero includes launch payroll, and each year includes only recurring s
   assert.equal(result.launchPayroll, 2_400_000);
   assert.equal(result.developer[0].cash, -1_965_195);
   assert.equal(result.developer.length, 11);
-  close(result.royalties, 1_676_268);
-  close(result.developer[10].cash, 1_576_268);
-  close(result.developerNPV, -1_965_195 + 1_576_268 * tenYears);
+  close(result.royalties, 1_690_236.9);
+  close(result.developer[10].cash, 1_590_236.9);
+  close(result.developerNPV, -1_965_195 + 1_590_236.9 * tenYears);
   close(result.operatorNPV, -20_800_000 + result.operatorCash * tenYears);
   close(result.carrierNPV, 12_240_000 + result.carrierCash * tenYears);
   close(result.operator[1].presentValue, result.operatorCash / 1.12);

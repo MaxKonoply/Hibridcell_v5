@@ -31,8 +31,6 @@ export function FreightChain({ site }: { site: ReturnType<typeof chainSite> }) {
         `Годовой эффект = ${rub(x.wiredEnergy)} экономии на сетевой энергии + ${rub(x.wiredMaintenance)} экономии на обслуживании + ${rub(x.extraMargin)} прибыли от заказов − ${rub(x.chargingRevenue)} за зарядку HybridCell.`,
       ] },
   ];
-  const comparison = alternatives.map(({ label, id }) => ({ label, id, result: evaluateChain(id, site) }));
-
   return <section className="panel content-panel fe-chain" aria-labelledby="freight-chain-title">
     <header className="fe-overview-head">
       <div>
@@ -67,28 +65,6 @@ export function FreightChain({ site }: { site: ReturnType<typeof chainSite> }) {
         <dd className="fe-chain-annual">В год с 1-го по {freight.years}-й <strong>{rub(annual)}</strong></dd>
       </div>)}
     </dl>
-
-    <details className="fe-disclosure">
-      <summary>Сравнить с новой и действующей станцией<ChevronDown size={17} aria-hidden="true"/></summary>
-      <div className="fe-chain-schedule" tabIndex={0} role="region" aria-label="Таблица сравнения сценариев">
-        <table className="fe-charge-table" aria-label="Сравнение NPV для собственной зарядки">
-          <thead><tr>
-            <th scope="col">Собственная станция</th>
-            <th scope="col">NPV HybridCell</th>
-            <th scope="col">NPV оператора</th>
-            <th scope="col">NPV перевозчика</th>
-          </tr></thead>
-          <tbody>{comparison.map(({ label, id, result }) =>
-            <tr key={id}>
-              <th scope="row">{label}</th>
-              <td>{million(result.developerNPV)}</td>
-              <td>{million(result.operatorNPV)}</td>
-              <td>{million(result.carrierNPV)}</td>
-            </tr>,
-          )}</tbody>
-        </table>
-      </div>
-    </details>
 
     <details className="fe-disclosure">
       <summary>Денежные потоки по годам<ChevronDown size={17} aria-hidden="true"/></summary>

@@ -98,10 +98,9 @@ function chargeDay(input: TerminalInputs, visits: number, inputKW: number, phase
   let next = 0;
   let time = 0;
   let peakKW = 0;
-  let gridLeft = inputKW * effectiveHours;
+  const closesAt = m.terminalHours * 60;
 
-  // A new event changes either the active set, the energy bucket, or the zone credited.
-  while ((next < visits || active.size) && gridLeft > epsilon) {
+  while ((next < visits || active.size) && time < closesAt - epsilon) {
     while (next < visits && sessions[next].start <= time + epsilon) {
       const session = sessions[next++];
       if (session.remaining > epsilon) active.add(session);
@@ -117,8 +116,7 @@ function chargeDay(input: TerminalInputs, visits: number, inputKW: number, phase
     const perTruckKW = sharedInputKW(inputKW, active.size);
     const totalKW = perTruckKW * active.size;
     peakKW = Math.max(peakKW, totalKW);
-    let nextTime = next < visits ? sessions[next].start : Number.POSITIVE_INFINITY;
-    nextTime = Math.min(nextTime, time + gridLeft * 60 / totalKW);
+    let nextTime = next < visits ? Math.min(sessions[next].start, closesAt) : closesAt;
     for (const session of active) {
       const zoneEnd = time < session.transfer - epsilon ? session.transfer : session.end;
       const chargeEnd = time + session.remaining / (perTruckKW * batteryKWhPerKWMinute);
@@ -132,7 +130,6 @@ function chargeDay(input: TerminalInputs, visits: number, inputKW: number, phase
       if (time < session.transfer - epsilon) session.waitKWh += energy;
       else session.dockKWh += energy;
     }
-    gridLeft = Math.max(0, gridLeft - totalKW * duration / 60);
     time = nextTime;
   }
   return { sessions, peakKW };
@@ -183,7 +180,7 @@ export function charging(input: TerminalInputs, config: Config, flow = input.vis
     routeEnergy, coveredVisits, stopSavingsMinutes: avg('coverage') * m.wiredStopMinutes,
     wiredMinutes: avg('wiredMinutes'), remainingMinutes: avg('remainingMinutes'), savedMinutes: avg('savedMinutes'),
     served, physical, inputKW, peakKW,
-    dailyBatteryBudget: inputKW * effectiveHours * m.wirelessEfficiency,
+    dailyBatteryBudget: inputKW * m.terminalHours * m.wirelessEfficiency,
   };
 }
 

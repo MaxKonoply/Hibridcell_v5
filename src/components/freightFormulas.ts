@@ -32,7 +32,7 @@ export function formulas(
       `Ожидание: ${waitCapacity === null ? 'нулевая стоянка' : `⌊${config.waitPlaces} × ${num(effectiveHours * 60)} / ${input.wait}⌋ = ${waitCapacity}`}. Погрузка: ${dockCapacity === null ? 'нулевая стоянка' : `⌊${config.dockPlaces} × ${num(effectiveHours * 60)} / ${input.dock}⌋ = ${dockCapacity}`}. ${s.physical === null ? 'Обе стоянки нулевые, предел по местам не оценивается.' : `Предел задаёт меньшая применимая оценка: ${s.physical} визитов/сутки.`}`,
     ],
     energyCapacity: [
-      `${num(s.inputKW)} кВт × ${num(effectiveHours)} ч × ${num(m.wirelessEfficiency, 2)} = ${num(s.dailyBatteryBudget)} кВт·ч на батареях за сутки.`,
+      `${num(s.inputKW)} кВт × ${num(m.terminalHours)} ч × ${num(m.wirelessEfficiency, 2)} = ${num(s.dailyBatteryBudget)} кВт·ч на батареях при полной загрузке всё рабочее окно.`,
     ],
     served: [
       `Обслуженный поток = минимум из ${input.visits} прибытий и ${s.physical === null ? 'доступных мест (при нулевой стоянке ограничения нет)' : s.physical + ' визитов по местам'} = ${s.served} визитов/сутки.`,
@@ -40,7 +40,7 @@ export function formulas(
     charge: [
       `Средняя энергия = Σ (доля категории × энергия за визит) = ${s.groups.map(g => num(g.share, 1) + ' × ' + num(g.energy, 2)).join(' + ')} = ${num(s.energy, 2)} кВт·ч/визит.`,
       `Одновременная сетевая мощность на тягач = min(${m.moduleKW} кВт, ${num(s.inputKW)} кВт / число активных тягачей). После заполнения батареи, смены зоны или отъезда мощность пересчитывается. Пик модели ${num(s.peakKW, 1)} кВт.`,
-      `Энергия на каждом интервале = входная мощность × ${num(m.wirelessEfficiency, 2)} × минуты / 60. Суточный бюджет на батарее — ${num(s.dailyBatteryBudget)} кВт·ч.`,
+      `Энергия на каждом интервале = входная мощность × ${num(m.wirelessEfficiency, 2)} × минуты / 60. Время зарядки ограничивают стоянка и часы работы терминала.`,
     ],
     annualEnergy: [
       `${s.served} визитов/сутки × ${m.workDays} дней × ${num(s.energy, 3)} кВт·ч/визит = ${num(s.terminalEnergyKWh)} кВт·ч/год для батарей.`,
