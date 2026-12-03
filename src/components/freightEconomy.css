@@ -330,7 +330,7 @@ dialog.fe-dialog {
 
 @media (min-width: 1050px) {
   .fe { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: start; }
-  .fe > .fe-overview, .fe > .fe-details { grid-column: 1 / -1; }
+  .fe > .fe-overview, .fe > .fe-details, .fe > .fe-scenario { grid-column: 1 / -1; }
   .fe > .fe-scenario, .fe > .fe-chart { align-self: stretch; }
   .fe-controls { column-gap: 16px; }
   .fe-times { padding-left: 16px; }

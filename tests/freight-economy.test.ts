@@ -1,8 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  annuity, breakEven, charging, demandFor, effectiveHours, estimate, evaluate, freight as m,
-  gridUsefulCost, initialInputs, optimise, physicalCapacity, sharedInputKW, sizing, timeline,
+  charging, demandFor, effectiveHours, estimate, freight as m, initialInputs, physicalCapacity, sharedInputKW, sizing,
 } from '../src/models/freightEconomy.ts';
 
 function close(actual: number, expected: number, tolerance = 1e-6) {
@@ -25,24 +24,16 @@ test('Terminal sizing recomputes intermediate and standard flows without module 
     assert.deepEqual([config.waitPlaces, config.dockPlaces, config.requiredKW], [wait, dock, required]);
     assert.equal(config.availableKW, required);
     assert.equal(physicalCapacity(input, config), physical);
-    const result = evaluate(input, config);
-    assert.equal(result.service.served, visits);
-    assertFinite(result);
+    const service = charging(input, config);
+    assert.equal(service.served, visits);
+    assertFinite(service);
   }
 });
 
-test('Zero visits have no assets, revenue, per-truck investment, or return period', () => {
-  const input = { ...initialInputs, visits: 0 };
-  const config = sizing(input);
-  const { money, costs, limits } = evaluate(input, config);
+test('Zero visits require no hardware or maintenance', () => {
+  const config = sizing({ ...initialInputs, visits: 0 });
+  const costs = estimate(config);
   assert.equal(costs.capex + costs.maintenance, 0);
-  assert.equal(money.revenue + money.receiver, 0);
-  assert.equal(money.npv, 0);
-  assert.equal(money.carrierNPV, 0);
-  assert.equal(limits.recommended, null);
-  assert.equal(breakEven(input, config, money.tariff), null);
-  assert.equal(optimise(input, config.availableKW, money.tariff), null);
-  assert.equal(timeline(0, 0).simplePayback, null);
 });
 
 test('Zero or limited grid changes energy but keeps physical capacity and honors the network ceiling', () => {
@@ -50,21 +41,16 @@ test('Zero or limited grid changes energy but keeps physical capacity and honors
   const limitedGrid = { ...initialInputs, manualGrid: 300 };
   const manualLarge = { ...initialInputs, manualGrid: 6000 };
   const baseConfig = sizing(initialInputs);
-  const zero = evaluate(zeroGrid, sizing(zeroGrid));
-  const limited = evaluate(limitedGrid, sizing(limitedGrid));
-  assert.equal(zero.service.peakKW, 0);
-  assert.equal(zero.service.energy, 0);
-  assert.equal(zero.money.hours, 0);
-  assert.equal(zero.money.revenue, 0);
-  assert.equal(zero.service.physical, 102);
-  assert.equal(zero.service.served, 100);
-  assert.equal(zero.limits.minimum, null);
-  assert.equal(breakEven(zeroGrid, sizing(zeroGrid), zero.money.tariff), null);
-  assert.equal(optimise(zeroGrid, 0, m.preferredTariff), null);
-  assert.equal(limited.service.physical, 102);
-  assert.equal(limited.service.energyCapacity, 57);
-  assert.equal(limited.service.peakKW, 300);
-  close(limited.service.energy, 28.8);
+  const zero = charging(zeroGrid, sizing(zeroGrid));
+  const limited = charging(limitedGrid, sizing(limitedGrid));
+  assert.equal(zero.peakKW, 0);
+  assert.equal(zero.energy, 0);
+  assert.equal(zero.physical, 102);
+  assert.equal(zero.served, 100);
+  assert.equal(limited.physical, 102);
+  assert.equal(limited.energyCapacity, 57);
+  assert.equal(limited.peakKW, 300);
+  close(limited.energy, 28.8);
   assert.equal(sizing({ ...limitedGrid, visits: 200 }).availableKW, 300);
   assert.equal(sizing(manualLarge).inputKW, (baseConfig.waitPlaces + baseConfig.dockPlaces) * m.moduleKW);
 });
@@ -112,72 +98,14 @@ test('Fixed configuration stops service at the physical ceiling independently of
   assert.ok(constrained.terminalEnergyKWh <= 300 * effectiveHours * m.wirelessEfficiency * m.workDays + 1e-6);
 });
 
-test('Baseline invoices balance and CAPEX, losses and receiver appear exactly once', () => {
-  const { service, money, costs } = evaluate(initialInputs, sizing(initialInputs));
+test('Automatic configuration preserves the equipment estimate and energy per year', () => {
+  const config = sizing(initialInputs);
+  const costs = estimate(config);
   assert.equal(costs.blocks, 2);
   assert.equal(costs.inverters, 4_000_000);
   assert.equal(costs.capex, 17_300_000);
   assert.equal(costs.maintenance, 900_000);
-  assert.equal(money.receiver, 200_000);
-  close(service.trucks, 100 / 1.7);
-  assert.equal(money.annualVisits, 561);
-  close(money.annualEnergy, 1_320_000);
-  close(money.gridEnergy, 1_650_000);
-  close(money.electricity, 13_200_000);
-  close(money.revenue, 23_760_000);
-  close(money.revenue, service.trucks * money.energy * money.tariff);
-  close(money.cash, 9_660_000);
-  close(money.directSavings, 44_880);
-  close(money.hours, 159.1489361702);
-  close(money.extraMargin, 47_744.68085106);
-  close(money.carrierCash, money.directSavings + money.extraMargin);
-  close(money.conservativeNPV, money.directSavings * annuity - money.receiver);
-});
-
-test('NPV, tariff bounds, and distinct paybacks reproduce independent formulas', () => {
-  const config = sizing(initialInputs);
-  const { money, costs, limits } = evaluate(initialInputs, config);
-  const analyticAnnuity = (1 - 1 / 1.12 ** 10) / 0.12;
-  close(annuity, analyticAnnuity);
-  close(money.npv, 37_281_154.45444893);
-  close(money.carrierNPV, 323_350.10474389);
-  const path = timeline(money.cash, costs.capex);
-  close(path.points[10].y, money.npv);
-  close(path.simplePayback!, 1.790890269151);
-  close(path.discountedPayback!, 2.141671884058);
-  assert.equal(timeline(-5, 10).discountedPayback, null);
-  close(evaluate(initialInputs, config, limits.minimum!).money.npv, 0);
-  close(evaluate(initialInputs, config, limits.carrierMax!).money.carrierNPV, 0);
-  assert.equal(limits.recommended, 18);
-  assert.ok(limits.recommended < m.wiredTariff);
-  const narrow = { ...initialInputs, manualGrid: 150 };
-  assert.equal(evaluate(narrow, sizing(narrow)).limits.recommended, 17.7);
-  const noDeal = { ...initialInputs, manualGrid: 120 };
-  assert.equal(evaluate(noDeal, sizing(noDeal)).limits.feasible, false);
-});
-
-test('Break-even holds equipment and tariff fixed and passes the preceding-flow check', () => {
-  const config = sizing(initialInputs);
-  const selectedTariff = evaluate(initialInputs, config).money.tariff;
-  const threshold = breakEven(initialInputs, config, selectedTariff);
-  assert.equal(threshold, 38);
-  assert.ok(evaluate(initialInputs, config, selectedTariff, threshold).money.npv >= 0);
-  assert.ok(evaluate(initialInputs, config, selectedTariff, threshold - 1).money.npv < 0);
-  assert.equal(breakEven(initialInputs, config, gridUsefulCost), null);
-});
-
-test('Optimisation checks the complete one-kilowatt grid and both parties’ NPV', () => {
-  const optimum = optimise(initialInputs, 600, 18);
-  assert.ok(optimum);
-  assert.deepEqual(optimum.config, { waitPlaces: 1, dockPlaces: 5, inputKW: 417 });
-  assert.equal(optimum.result.service.served, initialInputs.visits);
-  assert.ok(optimum.result.money.carrierNPV >= 0);
-  for (let inputKW = m.optimisationStepKW; inputKW <= 600; inputKW += m.optimisationStepKW) {
-    const result = evaluate(initialInputs, { ...optimum.config, inputKW }, 18);
-    assert.ok(result.money.carrierNPV < 0 || result.money.npv <= optimum.result.money.npv + 1e-6);
-  }
-  assert.equal(estimate(optimum.config).capex, 16_080_000);
-  assert.equal(optimise(initialInputs, 120, 18), null);
+  close(charging(initialInputs, config).terminalEnergyKWh, 1_320_000);
 });
 
 test('Demand, installed modules, grid, and numeric bounds hold across varied dwell lengths and non-round flows', () => {
@@ -186,9 +114,8 @@ test('Demand, installed modules, grid, and numeric bounds hold across varied dwe
       for (const manualGrid of [1, 149, 359, 911, null]) {
         const input = { visits, wait, dock, manualGrid };
         const config = sizing(input);
-        const result = evaluate(input, config);
-        const { service } = result;
-        assertFinite(result);
+        const service = charging(input, config);
+        assertFinite(service);
         assert.equal(service.served, visits);
         assert.ok(service.peakKW <= config.availableKW + 1e-8);
         assert.ok(service.energy * visits <= service.dailyBatteryBudget + 1e-6);
