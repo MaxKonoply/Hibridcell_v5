@@ -1,6 +1,6 @@
 import { NumberInput } from './Controls';
 import type { BudgetSettings, CommercialSettings } from '../models/freightChain';
-import type { ChargingSettings } from '../models/freightEconomy';
+import type { ArrivalShares, ChargingSettings } from '../models/freightEconomy';
 
 type Field<T> = {
   key: keyof T;
@@ -13,7 +13,7 @@ type Field<T> = {
   integer?: boolean;
 };
 type Values<T> = { [K in keyof T]: number };
-type Group<T> = { label: string; description?: string; fields: Field<T>[] };
+type Group<T> = { label: string; fields: Field<T>[] };
 
 function money<T>(key: keyof T, label: string, unit = 'тыс. ₽'): Field<T> {
   return { key, label, unit, scale: 1000, max: 1_000_000, step: 0.1 };
@@ -71,7 +71,6 @@ export const operatingGroups: Group<ChargingSettings>[] = [
   { label: 'Терминал и зарядка', fields: [
     { key: 'workDays', label: 'Рабочих дней в году', unit: 'дней', min: 1, max: 366, integer: true },
     { key: 'terminalHours', label: 'Рабочее окно терминала', unit: 'ч', min: 1, max: 24, step: 0.5 },
-    { key: 'utilisation', label: 'Загрузка мест при расчёте', unit: '%', min: 1, max: 100, scale: 0.01 },
     { key: 'gridAt100Visits', label: 'Базовая мощность на 100 визитов', unit: 'кВт', min: 1, max: 6000 },
     { key: 'blockKW', label: 'Мощность силового комплекта', unit: 'кВт', min: 1, max: 6000 },
     { key: 'moduleKW', label: 'Максимальная мощность на модуль', unit: 'кВт', min: 1, max: 1500 },
@@ -79,32 +78,33 @@ export const operatingGroups: Group<ChargingSettings>[] = [
     { key: 'wirelessEfficiency', label: 'КПД HybridCell', unit: '%', min: 1, max: 100, scale: 0.01, step: 0.1 },
     { key: 'wiredEfficiency', label: 'КПД проводной зарядки', unit: '%', min: 1, max: 100, scale: 0.01, step: 0.1 },
   ] },
-  { label: 'Тягачи и маршрут', description: 'Одинаковые веса дают равные доли визитов. Доли показаны в таблице зарядки.', fields: [
+  { label: 'Тягачи и маршрут', fields: [
     { key: 'batteryKWh', label: 'Ёмкость батареи', unit: 'кВт·ч', min: 1, max: 3000 },
     { key: 'consumptionKWhKm', label: 'Расход энергии', unit: 'кВт·ч/км', min: 0.1, max: 20, step: 0.1 },
-    { key: 'nextKm', label: 'Расстояние до следующей зарядки', unit: 'км', max: 3000 },
-    { key: 'reserveSOC', label: 'Резерв батареи', unit: '%', max: 100, scale: 0.01 },
-    { key: 'socHigh', label: 'Высокий заряд при въезде', unit: '%', max: 100, scale: 0.01 },
-    { key: 'socMedium', label: 'Средний заряд при въезде', unit: '%', max: 100, scale: 0.01 },
-    { key: 'socLow', label: 'Низкий заряд при въезде', unit: '%', max: 100, scale: 0.01 },
-    { key: 'highWeight', label: 'Вес группы с высоким зарядом', unit: '', max: 100, step: 0.1 },
-    { key: 'mediumWeight', label: 'Вес группы со средним зарядом', unit: '', max: 100, step: 0.1 },
-    { key: 'lowWeight', label: 'Вес группы с низким зарядом', unit: '', max: 100, step: 0.1 },
   ] },
 ];
 
-export function FreightFields<T extends Values<T>>({ groups, value, onChange }: {
+export const arrivalGroups: Group<ArrivalShares>[] = [
+  { label: 'Доли визитов по заряду при въезде', fields: [
+    { key: 'highShare', label: 'Высокий заряд при въезде', unit: '%', max: 100, integer: true },
+    { key: 'mediumShare', label: 'Средний заряд при въезде', unit: '%', max: 100, integer: true },
+    { key: 'lowShare', label: 'Низкий заряд при въезде', unit: '%', max: 100, integer: true },
+  ] },
+];
+
+export function FreightFields<T extends Values<T>>({ groups, value, onChange, error }: {
   groups: Group<T>[];
   value: T;
   onChange: (value: T) => void;
+  error?: string;
 }) {
-  return groups.map(({ label, description, fields }) => <fieldset className="fe-input-group" key={label}>
+  return groups.map(({ label, fields }) => <fieldset className="fe-input-group" aria-invalid={Boolean(error) || undefined} key={label}>
     <legend>{label}</legend>
-    {description && <p>{description}</p>}
     {fields.map(({ key, label: fieldLabel, unit, min, max, scale = 1, step, integer }) =>
       <NumberInput key={String(key)} label={fieldLabel} unit={unit} min={min} max={max} step={step}
         value={Number((value[key] / scale).toFixed(6))}
         onChange={next => onChange({ ...value, [key]: (integer ? Math.round(next) : next) * scale })}/>,
     )}
+    {error && <p className="fe-input-error" role="alert">{error}</p>}
   </fieldset>);
 }

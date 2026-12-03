@@ -1,4 +1,8 @@
+export const arrivalDefaults = { highShare: 34, mediumShare: 33, lowShare: 33 };
+export type ArrivalShares = typeof arrivalDefaults;
+
 export const operatingDefaults = {
+  ...arrivalDefaults,
   batteryKWh: 400,
   consumptionKWhKm: 1.3,
   moduleKW: 150,
@@ -13,9 +17,6 @@ export const operatingDefaults = {
   socHigh: 0.55,
   socMedium: 0.35,
   socLow: 0.15,
-  highWeight: 1,
-  mediumWeight: 1,
-  lowWeight: 1,
   gridAt100Visits: 600,
   blockKW: 300,
 };
@@ -26,8 +27,8 @@ export const freight = {
   ...operatingDefaults,
   wiredStopMinutes: 8,
   equipment: {
-    cabinet: 1_500_000,
-    inverter: 1_500_000,
+    cabinet: 1_800_000,
+    inverter: 1_200_000,
     placeBudget: 550_000,
     connectionPerBlock: 500_000,
     design: 4_000_000,
@@ -71,13 +72,12 @@ export function demandFor(soc: number, nextKm: number = m.nextKm, settings: Char
 
 function chargingGroups(settings: ChargingSettings) {
   const groups = [
-    { label: 'Высокий заряд', soc: settings.socHigh, weight: settings.highWeight },
-    { label: 'Средний заряд', soc: settings.socMedium, weight: settings.mediumWeight },
-    { label: 'Низкий заряд', soc: settings.socLow, weight: settings.lowWeight },
+    { label: 'Высокий заряд', soc: settings.socHigh, share: settings.highShare / 100 },
+    { label: 'Средний заряд', soc: settings.socMedium, share: settings.mediumShare / 100 },
+    { label: 'Низкий заряд', soc: settings.socLow, share: settings.lowShare / 100 },
   ];
-  const total = groups.reduce((sum, group) => sum + group.weight, 0);
-  return groups.map(({ label, soc, weight }) => ({
-    label, soc, share: total ? weight / total : 1 / 3, ...demandFor(soc, settings.nextKm, settings),
+  return groups.map(group => ({
+    ...group, ...demandFor(group.soc, settings.nextKm, settings),
   }));
 }
 

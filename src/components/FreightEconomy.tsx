@@ -3,10 +3,10 @@ import { ChevronDown, RotateCcw } from 'lucide-react';
 import { Slider } from './Controls';
 import { FreightFormula } from './FreightFormula';
 import { FreightChain } from './FreightChain';
-import { budgetGroups, commercialGroups, operatingGroups, FreightFields } from './FreightInputs';
+import { arrivalGroups, budgetGroups, commercialGroups, operatingGroups, FreightFields } from './FreightInputs';
 import { formulas, num, rub } from './freightFormulas';
 import { budgetDefaults, commercialDefaults, chainPilotInput, chainSite, evaluateChain, type ChargingAlternative } from '../models/freightChain';
-import { freight, operatingDefaults, type TerminalInputs } from '../models/freightEconomy';
+import { arrivalDefaults, freight, operatingDefaults, type ArrivalShares, type TerminalInputs } from '../models/freightEconomy';
 import './freightEconomy.css';
 
 type Lines = string[];
@@ -34,6 +34,7 @@ function Disclosure({ title, children }: { title: string; children: ReactNode })
 export function FreightEconomy() {
   const [input, setInput] = useState(chainPilotInput);
   const [m, setOperating] = useState(operatingDefaults);
+  const [arrivalShares, setArrivalShares] = useState(arrivalDefaults);
   const [budget, setBudget] = useState(budgetDefaults);
   const [terms, setTerms] = useState(commercialDefaults);
   const [alternative, setAlternative] = useState<ChargingAlternative>('new');
@@ -41,6 +42,13 @@ export function FreightEconomy() {
   const { config, service: s } = site;
   const finance = evaluateChain(alternative, site, terms);
   const explain = formulas(input, config, s, m);
+  const arrivalTotal = arrivalShares.highShare + arrivalShares.mediumShare + arrivalShares.lowShare;
+  const changeArrivalShares = (shares: ArrivalShares) => {
+    setArrivalShares(shares);
+    if (shares.highShare + shares.mediumShare + shares.lowShare === 100) {
+      setOperating(previous => ({ ...previous, ...shares }));
+    }
+  };
   const update = <Key extends keyof TerminalInputs>(key: Key, value: TerminalInputs[Key]) =>
     setInput(previous => ({ ...previous, [key]: value }));
 
@@ -159,10 +167,12 @@ export function FreightEconomy() {
         </div>
       </Disclosure>
       <Disclosure title="Допущения расчёта">
-        <button type="button" className="fe-reset fe-input-reset" onClick={() => { setOperating(operatingDefaults); setTerms(commercialDefaults); }}><RotateCcw size={14} aria-hidden="true"/> Сбросить допущения</button>
+        <button type="button" className="fe-reset fe-input-reset" onClick={() => { setOperating(operatingDefaults); setArrivalShares(arrivalDefaults); setTerms(commercialDefaults); }}><RotateCcw size={14} aria-hidden="true"/> Сбросить допущения</button>
         <div className="fe-input-groups">
           <FreightFields groups={commercialGroups} value={terms} onChange={setTerms}/>
           <FreightFields groups={operatingGroups} value={m} onChange={setOperating}/>
+          <FreightFields groups={arrivalGroups} value={arrivalShares} onChange={changeArrivalShares}
+            error={arrivalTotal === 100 ? undefined : `Сумма долей должна быть 100%. Сейчас ${arrivalTotal}%. В расчёте действуют последние корректные доли.`}/>
         </div>
       </Disclosure>
     </section>

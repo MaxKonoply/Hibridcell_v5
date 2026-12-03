@@ -52,7 +52,7 @@ test('Zero or limited grid changes energy but keeps physical capacity and honors
   assert.equal(limited.physical, 102);
   close(limited.dailyBatteryBudget, 4032);
   assert.equal(limited.peakKW, 300);
-  close(limited.energy, 31.0968);
+  close(limited.energy, 30.7944);
   assert.equal(sizing({ ...limitedGrid, visits: 200 }).availableKW, 300);
   assert.equal(sizing(manualLarge).inputKW, (baseConfig.waitPlaces + baseConfig.dockPlaces) * m.moduleKW);
 });
@@ -82,7 +82,7 @@ test('Charging respects free battery capacity, reserve, energy need and both dwe
   const waitResult = charging(zeroWait, sizing(zeroWait));
   assert.equal(sizing(zeroWait).waitPlaces, 0);
   assert.ok(waitResult.groups.every(g => g.wait === 0));
-  close(waitResult.energy, 49);
+  close(waitResult.energy, 48.51);
   const zeroDwell = { ...testInputs, wait: 0, dock: 0 };
   assert.equal(charging(zeroDwell, sizing(zeroDwell)).energy, 0);
   assert.equal(physicalCapacity(zeroDwell, sizing(zeroDwell)), null);
@@ -104,10 +104,10 @@ test('Automatic configuration preserves the equipment estimate and energy per ye
   const config = sizing(testInputs);
   const costs = estimate(config);
   assert.equal(costs.blocks, 2);
-  assert.equal(costs.inverters, 3_000_000);
+  assert.equal(costs.inverters, 2_400_000);
   assert.equal(costs.capex, 14_300_000);
   assert.equal(costs.maintenance, 900_000);
-  close(charging(testInputs, config).terminalEnergyKWh, 1_940_400);
+  close(charging(testInputs, config).terminalEnergyKWh, 1_920_996);
 });
 
 test('Demand, installed modules, grid, and numeric bounds hold across varied dwell lengths and non-round flows', () => {
@@ -139,14 +139,14 @@ test('Demand, installed modules, grid, and numeric bounds hold across varied dwe
 test('A 600 kW pilot shares power equally and counts covered routes and usable energy per visit', () => {
   const input = { ...testInputs, manualGrid: 600 };
   const pilot = charging(input, sizing(input));
-  close(pilot.energy, 58.8);
+  close(pilot.energy, 58.212);
   close(pilot.dailyBatteryBudget, 8064);
-  close(pilot.coveredVisits, 100 / 3);
+  close(pilot.coveredVisits, 33);
   close(pilot.groups[1].energy, 88.2);
   close(pilot.groups[2].energy, 88.2);
   close(pilot.groups[1].usefulEnergy, 69);
-  close(pilot.savedMinutes, 22.063157895);
-  close(pilot.stopSavingsMinutes, 8 / 3);
+  close(pilot.savedMinutes, 21.842526316);
+  close(pilot.stopSavingsMinutes, 2.64);
 });
 
 test('Both dwell windows can add charge without cutting off the last sessions at the arrival window', () => {
@@ -156,9 +156,9 @@ test('Both dwell windows can add charge without cutting off the last sessions at
   const short = charging(briefWait, sizing(briefWait));
   const base = charging(pilot, sizing(pilot));
   const long = charging(longerDock, sizing(longerDock));
-  close(short.energy, 50.4);
-  close(base.energy, 58.8);
-  close(long.energy, 61.2192);
+  close(short.energy, 49.896);
+  close(base.energy, 58.212);
+  close(long.energy, 60.6144);
   assert.ok(base.groups[1].wait > short.groups[1].wait);
   assert.ok(long.groups[1].dock > base.groups[1].dock);
   assert.ok(short.savedMinutes < base.savedMinutes && base.savedMinutes < long.savedMinutes);

@@ -13,23 +13,24 @@ test('Target pilot tracks all three NPVs and splits the installed receivers even
   assert.equal(chainPilotInput.manualGrid, null);
   assert.equal(chainPilotInput.wait, 5);
   assert.equal(config.availableKW, 600);
-  close(result.annualKWh, 1_848_000);
-  close(result.annualRouteKWh, 1_683_000);
+  assert.deepEqual(chainSite(chainPilotInput).service.groups.map(group => group.share), [0.34, 0.33, 0.33]);
+  close(result.annualKWh, 1_829_520);
+  close(result.annualRouteKWh, 1_666_170);
   assert.equal(result.trucks, 20);
-  assert.equal(costs.cabinets, 3_000_000);
-  assert.equal(costs.inverters, 3_000_000);
+  assert.equal(costs.cabinets, 3_600_000);
+  assert.equal(costs.inverters, 2_400_000);
   assert.equal(costs.connection, 1_000_000);
-  assert.equal(result.operatorReceivers, 3_000_000);
-  assert.equal(result.carrierReceivers, 3_000_000);
-  assert.equal(result.receiverEquipment + result.receiverInstallation, 6_000_000);
+  assert.equal(result.operatorReceivers, 2_600_000);
+  assert.equal(result.carrierReceivers, 2_600_000);
+  assert.equal(result.receiverEquipment + result.receiverInstallation, 5_200_000);
   assert.equal(result.partnerWorks + result.moduleSales, costs.placesBudget + 500_000);
-  assert.equal(result.operatorCapex, 17_800_000);
+  assert.equal(result.operatorCapex, 17_400_000);
   assert.equal(result.equipmentSales, result.moduleSales + result.receiverEquipment);
-  assert.equal(result.equipmentMargin, 434_805);
-  close(result.developerNPV, 6_345_153.03);
-  close(result.operatorNPV, 9_806_989.72);
-  close(result.carrierNPV, 24_376_322.21);
-  close(result.totalNPV, 40_528_464.96);
+  assert.equal(result.equipmentMargin, 392_805);
+  close(result.developerNPV, 6_214_399.33);
+  close(result.operatorNPV, 9_880_067.81);
+  close(result.carrierNPV, 23_080_384.99);
+  close(result.totalNPV, 39_174_852.13);
 });
 
 test('Automatic power adds a 300 kW block as soon as it exceeds installed capacity', () => {
@@ -60,30 +61,30 @@ test('Installation surcharge has a floor and rises only with additional modules'
   assert.equal(base.partnerPremium, 500_000);
   assert.equal(larger.partnerPremium, 575_000);
   assert.equal(largerAgain.partnerPremium, 800_000);
-  close(larger.developerNPV, 8_203_894.60);
-  close(larger.operatorNPV, 10_772_894.35);
-  close(larger.carrierNPV, 7_912_466.22);
+  close(larger.developerNPV, 8_020_364.04);
+  close(larger.operatorNPV, 10_762_511.49);
+  close(larger.carrierNPV, 8_017_942.07);
 });
 
 test('An existing station offers no avoided investment or maintenance', () => {
   const existing = evaluateChain('existing');
   assert.equal(existing.wiredCapex, 0);
   assert.equal(existing.wiredMaintenance, 0);
-  assert.equal(existing.carrier[0].cash, -3_000_000);
-  close(existing.carrierNPV, 6_593_721.85);
+  assert.equal(existing.carrier[0].cash, -2_600_000);
+  close(existing.carrierNPV, 6_897_784.63);
 });
 
 test('Year zero includes launch payroll, and each year includes only recurring support', () => {
   const result = evaluateChain();
   const tenYears = (1 - 1 / 1.12 ** 10) / 0.12;
   assert.equal(result.launchPayroll, 2_400_000);
-  assert.equal(result.developer[0].cash, -1_965_195);
+  assert.equal(result.developer[0].cash, -2_007_195);
   assert.equal(result.developer.length, 11);
-  close(result.royalties, 1_570_800);
-  close(result.developer[10].cash, 1_470_800);
-  close(result.developerNPV, -1_965_195 + 1_470_800 * tenYears);
-  close(result.operatorNPV, -17_800_000 + result.operatorCash * tenYears);
-  close(result.carrierNPV, 12_240_000 + result.carrierCash * tenYears);
+  close(result.royalties, 1_555_092);
+  close(result.developer[10].cash, 1_455_092);
+  close(result.developerNPV, -2_007_195 + 1_455_092 * tenYears);
+  close(result.operatorNPV, -17_400_000 + result.operatorCash * tenYears);
+  close(result.carrierNPV, 11_040_000 + result.carrierCash * tenYears);
   close(result.operator[1].presentValue, result.operatorCash / 1.12);
   close(result.operator[10].presentValue, result.operatorCash / 1.12 ** 10);
   close(discountCashFlows([-100, 54, 80], 0.12)[2].cumulative, -100 + 54 / 1.12 + 80 / 1.12 ** 2);
@@ -94,7 +95,7 @@ test('Changing the terminal flow updates the park and NPV, including zero energy
   const idle = evaluateChain('new', chainSite({ ...chainPilotInput, visits: 0 }));
   const noGrid = evaluateChain('new', chainSite({ ...chainPilotInput, manualGrid: 0 }));
   assert.equal(small.trucks, 10);
-  close(small.annualKWh, 924_000);
+  close(small.annualKWh, 905_520);
   assert.equal(idle.wiredCapex, 0);
   assert.equal(idle.operatorReceivers + idle.carrierReceivers + idle.partnerPremium, 0);
   close(idle.totalNPV, -2_400_000 - 100_000 * annuity);
@@ -136,7 +137,7 @@ test('Editable prices, budgets and discount switch update the same cash flows', 
 
 test('Charging assumptions feed both the energy model and the financial forecast', () => {
   const baseline = evaluateChain();
-  const settings = { ...operatingDefaults, workDays: 220, moduleKW: 120, wirelessEfficiency: 0.9, highWeight: 3 };
+  const settings = { ...operatingDefaults, workDays: 220, moduleKW: 120, wirelessEfficiency: 0.9, highShare: 60, mediumShare: 20, lowShare: 20 };
   const site = chainSite(chainPilotInput, settings);
   const result = evaluateChain('new', site);
   assert.notEqual(site.service.energy, baseline.annualKWh / (330 * site.service.served));
@@ -150,14 +151,14 @@ test('The wired alternative sizes chargers for the assigned fleet and charges ev
   const pilot = evaluateChain();
   assert.equal(pilot.wiredStations, 3);
   assert.equal(pilot.energyPerWiredStation, 2565);
-  close(pilot.wiredBuildCost, 15_240_000);
+  close(pilot.wiredBuildCost, 13_640_000);
   assert.equal(pilot.wiredMaintenanceAnnual, 450_000);
 
   const larger = chainSite({ ...chainPilotInput, visits: 150 });
   const result = evaluateChain('new', larger);
   assert.equal(result.trucks, 30);
   assert.equal(result.wiredStations, 5);
-  close(result.wiredCapex, 22_733_333.33);
+  close(result.wiredCapex, 20_733_333.33);
   assert.equal(result.wiredMaintenance, 750_000);
   const existing = evaluateChain('existing', larger);
   assert.equal(existing.wiredBuildCost, result.wiredBuildCost);
