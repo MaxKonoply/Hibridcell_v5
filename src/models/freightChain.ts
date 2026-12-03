@@ -1,6 +1,6 @@
 import { annuity, charging, estimate, freight, initialInputs, sizing, type TerminalInputs } from './freightEconomy';
 
-export const chainPilotInput: TerminalInputs = { ...initialInputs, manualGrid: 480 };
+export const chainPilotInput: TerminalInputs = { ...initialInputs, manualGrid: 600 };
 
 export function chainSite(input: TerminalInputs) {
   const config = sizing(input);
@@ -13,11 +13,12 @@ export type ChargingAlternative = 'new' | 'existing';
 
 export const pilotTerms = {
   gridRate: 8.89,
-  hybridRate: 15.75,
+  hybridRate: 14.45,
   visitsPerTruck: 5,
-  wiredCapex: 3 * (2_200_000 + 480_000) + pilot.costs.connection + pilot.costs.design,
+  wiredCapex: 15_240_000,
   wiredMaintenance: 450_000,
   marginPerHour: 1000,
+  productiveShare: 0.925,
   modulePrice: 235_250,
   receiverPrice: 240_000,
   receiverInstall: 60_000,
@@ -31,9 +32,8 @@ export const pilotTerms = {
 } as const;
 
 export const pilotScenarios = {
-  target: { productiveMinutes: 13, partnerPremium: 500_000 },
-  reference: { productiveMinutes: 11.51, partnerPremium: 500_000 },
-  higherInstallationQuote: { productiveMinutes: 13, partnerPremium: 3_000_000 },
+  base: { partnerPremium: 500_000 },
+  higherInstallationQuote: { partnerPremium: 3_000_000 },
 } as const;
 
 type PilotScenario = (typeof pilotScenarios)[keyof typeof pilotScenarios];
@@ -48,7 +48,7 @@ export function discountCashFlows(cashFlows: readonly number[], discount: number
   });
 }
 
-export function evaluateChain(alternative: ChargingAlternative = 'new', site = pilot, scenario: PilotScenario = pilotScenarios.target) {
+export function evaluateChain(alternative: ChargingAlternative = 'new', site = pilot, scenario: PilotScenario = pilotScenarios.base) {
   const { service, costs } = site;
   const terms = pilotTerms;
   const annualKWh = service.terminalEnergyKWh;
@@ -60,13 +60,14 @@ export function evaluateChain(alternative: ChargingAlternative = 'new', site = p
   const operatorReceivers = receiverCapex * terms.operatorReceiverShare;
   const carrierReceivers = receiverCapex - operatorReceivers;
   const wiredCapex = usesCharging && alternative === 'new' ? terms.wiredCapex : 0;
-  const wiredEnergy = annualKWh / freight.wiredEfficiency * terms.gridRate;
+  const annualRouteKWh = service.routeEnergy * service.served * freight.workDays;
+  const wiredEnergy = annualRouteKWh / freight.wiredEfficiency * terms.gridRate;
   const wiredMaintenance = usesCharging && alternative === 'new' ? terms.wiredMaintenance : 0;
   const comparisonAnnual = wiredEnergy + wiredMaintenance;
 
-  // Value of time scales with delivered energy against the pilot's 40 kWh per visit.
-  const referenceVisits = annualKWh / pilot.service.energy;
-  const loadedHours = referenceVisits * scenario.productiveMinutes / 60;
+  const annualVisits = service.served * freight.workDays;
+  const productiveMinutes = service.savedMinutes * terms.productiveShare;
+  const loadedHours = annualVisits * productiveMinutes / 60;
   const extraMargin = loadedHours * terms.marginPerHour;
   const operatorEnergy = annualKWh / freight.wirelessEfficiency * terms.gridRate;
   const operatorAnnual = costs.maintenance + costs.otherAnnual;
@@ -100,10 +101,13 @@ export function evaluateChain(alternative: ChargingAlternative = 'new', site = p
   return {
     developer, operator, carrier, developerNPV, operatorNPV, carrierNPV, totalNPV,
     developerCash, operatorCash, carrierCash, carrierNPVPerTruck: trucks ? carrierNPV / trucks : 0,
-    trucks, annualKWh, equipmentSales, equipmentMargin, moduleSales, receiverEquipment, receiverInstallation,
+    trucks, annualKWh, annualRouteKWh, equipmentSales, equipmentMargin, moduleSales, receiverEquipment, receiverInstallation,
     partnerWorks, partnerPremium, operatorCapex, operatorReceivers, carrierReceivers,
     developmentPayroll, deploymentPayroll, launchPayroll, wiredCapex, wiredEnergy,
-    wiredMaintenance, operatorEnergy, operatorAnnual, chargingRevenue, extraMargin, loadedHours, royalties,
+    wiredMaintenance, operatorEnergy, operatorAnnual, chargingRevenue, extraMargin, loadedHours, productiveMinutes, royalties,
+    minimumProductiveMinutes: usesCharging
+      ? Math.max(0, (chargingRevenue - comparisonAnnual - carrier[0].cash / annuity) * 60 / (annualVisits * terms.marginPerHour))
+      : null,
     operatorMinimumRate: usesCharging ? (operatorEnergy + operatorAnnual + royalties + operatorCapex / annuity) / annualKWh : null,
     carrierMaximumRate: usesCharging ? (comparisonAnnual + extraMargin + carrier[0].cash / annuity) / annualKWh : null,
   };

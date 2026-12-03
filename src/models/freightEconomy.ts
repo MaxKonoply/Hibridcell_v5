@@ -8,9 +8,9 @@ export const freight = {
   workDays: 330,
   terminalHours: 16,
   utilisation: 0.75,
-  targetKWh: 50,
   arrivalSOC: 0.35,
   nextKm: 130,
+  wiredStopMinutes: 8,
   reserveSOC: 0.1,
   socGroups: [
     { label: 'Высокий заряд', offset: 0.2, share: 0.2 },
@@ -45,16 +45,6 @@ export const wiredUsefulKW = m.wiredInputKW * m.wiredEfficiency;
 export const annuity = Array.from({ length: m.years }, (_, i) => (1 + m.discount) ** -(i + 1))
   .reduce((sum, factor) => sum + factor, 0);
 
-export function sizing(input: TerminalInputs) {
-  const waitPlaces = Math.ceil(input.visits * input.wait / (effectiveHours * 60));
-  const dockPlaces = Math.ceil(input.visits * input.dock / (effectiveHours * 60));
-  const rawKW = input.visits * m.targetKWh / (m.wirelessEfficiency * effectiveHours);
-  const requiredKW = Math.ceil(rawKW / m.moduleKW) * m.moduleKW;
-  const availableKW = input.manualGrid ?? requiredKW;
-  const inputKW = Math.min(availableKW, (waitPlaces + dockPlaces) * m.moduleKW);
-  return { waitPlaces, dockPlaces, rawKW, requiredKW, availableKW, inputKW };
-}
-
 export function physicalCapacity(input: TerminalInputs, config: Config) {
   const zoneLimits: number[] = [];
   if (input.wait > 0) zoneLimits.push(Math.floor(config.waitPlaces * effectiveHours * 60 / input.wait));
@@ -67,13 +57,25 @@ export function demandFor(soc: number, nextKm: number = m.nextKm) {
   const freeKWh = m.batteryKWh - arrivalKWh;
   const routeKWh = nextKm * m.consumptionKWhKm + m.batteryKWh * m.reserveSOC;
   const need = Math.min(freeKWh, Math.max(0, routeKWh - arrivalKWh));
-  return { arrivalKWh, freeKWh, routeKWh, need, target: Math.min(need, m.targetKWh) };
+  return { arrivalKWh, freeKWh, routeKWh, need, target: need > 0 ? freeKWh : 0 };
 }
 
 const categories = m.socGroups.map(group => {
   const soc = m.arrivalSOC + group.offset;
   return { ...group, soc, ...demandFor(soc) };
 });
+
+export function sizing(input: TerminalInputs) {
+  const waitPlaces = Math.ceil(input.visits * input.wait / (effectiveHours * 60));
+  const dockPlaces = Math.ceil(input.visits * input.dock / (effectiveHours * 60));
+  const energyAtFullPower = m.moduleKW * m.wirelessEfficiency * (input.wait + input.dock) / 60;
+  const plannedKWh = categories.reduce((sum, group) => sum + group.share * Math.min(group.target, energyAtFullPower), 0);
+  const rawKW = input.visits * plannedKWh / (m.wirelessEfficiency * effectiveHours);
+  const requiredKW = Math.ceil(rawKW / m.moduleKW) * m.moduleKW;
+  const availableKW = input.manualGrid ?? requiredKW;
+  const inputKW = Math.min(availableKW, (waitPlaces + dockPlaces) * m.moduleKW);
+  return { waitPlaces, dockPlaces, rawKW, requiredKW, availableKW, inputKW, plannedKWh };
+}
 
 type Session = {
   group: number; start: number; transfer: number; end: number;
@@ -140,8 +142,7 @@ export function charging(input: TerminalInputs, config: Config, flow = input.vis
   const physical = physicalCapacity(input, config);
   const served = Math.min(Math.max(0, Math.floor(flow)), physical ?? flow);
   const inputKW = Math.min(config.inputKW, (config.waitPlaces + config.dockPlaces) * m.moduleKW);
-  const energyCapacity = Math.floor(inputKW * effectiveHours * m.wirelessEfficiency / m.targetKWh);
-  const samples = categories.map(() => ({ count: 0, waitKWh: 0, dockKWh: 0 }));
+  const samples = categories.map(() => ({ count: 0, waitKWh: 0, dockKWh: 0, routeKWh: 0, covered: 0 }));
   let peakKW = 0;
   if (served > 0 && inputKW > 0) {
     // At small flows rotate the pattern to keep the 20/60/20 mix representative.
@@ -154,25 +155,34 @@ export function charging(input: TerminalInputs, config: Config, flow = input.vis
         sample.count++;
         sample.waitKWh += session.waitKWh;
         sample.dockKWh += session.dockKWh;
+        const delivered = session.waitKWh + session.dockKWh;
+        const need = categories[session.group].need;
+        sample.routeKWh += Math.min(delivered, need);
+        if (need > 0 && delivered + epsilon >= need) sample.covered++;
       }
     }
   }
   const groups = categories.map((group, index) => {
-    const { count, waitKWh, dockKWh } = samples[index];
+    const { count, waitKWh, dockKWh, routeKWh, covered } = samples[index];
     const wait = count ? waitKWh / count : 0;
     const dock = count ? dockKWh / count : 0;
     const energy = wait + dock;
     const wiredMinutes = group.need / wiredUsefulKW * 60;
-    const remainingMinutes = Math.max(0, group.need - energy) / wiredUsefulKW * 60;
-    return { ...group, wait, dock, energy, wiredMinutes, remainingMinutes, savedMinutes: wiredMinutes - remainingMinutes };
+    const usefulEnergy = count ? routeKWh / count : 0;
+    const remainingMinutes = Math.max(0, group.need - usefulEnergy) / wiredUsefulKW * 60;
+    return { ...group, wait, dock, energy, usefulEnergy, coverage: count ? covered / count : 0,
+      wiredMinutes, remainingMinutes, savedMinutes: wiredMinutes - remainingMinutes };
   });
-  const avg = (key: 'energy' | 'need' | 'wiredMinutes' | 'remainingMinutes' | 'savedMinutes') =>
+  const avg = (key: 'energy' | 'usefulEnergy' | 'need' | 'coverage' | 'wiredMinutes' | 'remainingMinutes' | 'savedMinutes') =>
     groups.reduce((sum, g) => sum + g.share * g[key], 0);
   const energy = avg('energy');
+  const routeEnergy = avg('usefulEnergy');
+  const coveredVisits = avg('coverage') * served;
   return {
     groups, energy, need: avg('need'), terminalEnergyKWh: served * energy * m.workDays,
+    routeEnergy, coveredVisits, stopSavingsMinutes: avg('coverage') * m.wiredStopMinutes,
     wiredMinutes: avg('wiredMinutes'), remainingMinutes: avg('remainingMinutes'), savedMinutes: avg('savedMinutes'),
-    served, physical, energyCapacity, inputKW, peakKW,
+    served, physical, inputKW, peakKW,
     dailyBatteryBudget: inputKW * effectiveHours * m.wirelessEfficiency,
   };
 }

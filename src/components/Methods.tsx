@@ -3,7 +3,7 @@ import {ArrowUpRight,X} from 'lucide-react';
 import {sources} from '../data';
 import {DiagnosticComparison} from './Study';
 import {DEFAULT_DIAGNOSTIC} from '../models/diagnostics';
-import {pilotScenarios,pilotTerms} from '../models/freightChain';
+import {chainPilotInput,chainSite,evaluateChain,pilotScenarios,pilotTerms} from '../models/freightChain';
 import {freight} from '../models/freightEconomy';
 import {num,rub} from './freightFormulas';
 import './methodTypography.css';
@@ -16,6 +16,9 @@ const topics=[
  ['economics','Экономика'],
  ['sources','Источники'],
 ] as const;
+
+const freightPilot = chainSite(chainPilotInput);
+const freightStress = evaluateChain('existing', freightPilot, pilotScenarios.higherInstallationQuote);
 
 function Equation({children,label}:{children:ReactNode;label:string}){
  return <div className="equation" role="math" aria-label={label}><span aria-hidden="true">{children}</span></div>;
@@ -329,17 +332,26 @@ export function Methods({close,initialTopic='power'}:{close:()=>void;initialTopi
 
    {topic==='economics'&&<article aria-label="Экономический расчёт">
     <h3>Экономика грузового терминала</h3>
-    <p>HybridCell сравнивается с новой или действующей собственной проводной станцией при одинаковом объёме энергии на батарее. Для действующей станции стартовые вложения и сохраняющееся обслуживание не считаются экономией.</p>
+    <p>HybridCell сравнивается с новой или действующей собственной проводной станцией. Для действующей станции стартовые вложения и сохраняющееся обслуживание не считаются экономией.</p>
     <Equation label="NPV равен денежному потоку в год ноль плюс сумме дисконтированных потоков за все годы">
      NPV = CF<sub>0</sub> + ∑<sub>t=1</sub><sup>{freight.years}</sup> <Fraction numerator={<>CF<sub>t</sub></>} denominator={<>(1 + r)<sup>t</sup></>}/>
     </Equation>
-    <p>В год 0 учитываем капвложения и разовые платежи. Затем дисконтируем каждый из {freight.years} годовых потоков по ставке {num(freight.discount * 100)}%. Потоки предполагают постоянные цены и объёмы. Расчёт до налогов, без замен и остаточной стоимости.</p>
-    <p>Перевозчик платит оператору {num(pilotTerms.hybridRate,2)} ₽ за кВт·ч на батарее. Оператор из этой выручки перечисляет разработчику {num(pilotTerms.royalty,2)} ₽ за тот же кВт·ч. Расчётная маржа {pilotTerms.equipmentMarginPercent}% относится к дорожным модулям и бортовым приёмникам. ФОТ разработки и внедрения учтён в год 0. Поддержка стоит {rub(pilotTerms.developerSupportAnnual)} в год.</p>
-    <p>Из сети требуется энергия на батарее, делённая на КПД: {num(freight.wirelessEfficiency * 100)}% у HybridCell и {num(freight.wiredEfficiency * 100)}% у провода. При {num(pilotTerms.gridRate,2)} ₽/кВт·ч из сети это {num(pilotTerms.gridRate / freight.wirelessEfficiency,2)} и {num(pilotTerms.gridRate / freight.wiredEfficiency,2)} ₽ за кВт·ч на батарее, до расходов на инфраструктуру.</p>
-    <details><summary>Что проверить на пилоте</summary>
-     <p>КПД HybridCell — проектное допущение. Измерьте энергию по счётчику площадки и на стороне батареи за весь рабочий цикл. Пара инверторов за 2 млн ₽ и силовой комплект до 300 кВт — предварительная архитектура. Потребуются спецификация, смета и счёт за электроэнергию с платой за мощность, если она применяется.</p>
-     <p>Прибытия в модели распределены равномерно, мощность делится между активными машинами. При {freight.wiredInputKW} кВт на входе проводу нужно около {num(freight.targetKWh / (freight.wiredInputKW * freight.wiredEfficiency) * 60,1)} минуты на передачу {freight.targetKWh} кВт·ч. Целевые {num(pilotScenarios.target.productiveMinutes)} продуктивных минут на визит проверяются сравнением полных смен. Для чувствительности используется {num(pilotScenarios.reference.productiveMinutes,2)} минуты из курсовой. Годовой эффект масштабируется по выданной энергии относительно среднего объёма подзарядки на визит в базовом пилоте.</p>
-     <p>Расходы на поддержку соответствуют ограниченному объёму работ разработчика. Выезды, запчасти, гарантийные работы и разработку продукта нужно оценить отдельно с учётом того, кто их оплачивает. Для маржи от поставки нужны цены поставщиков и полная себестоимость оборудования.</p>
+    <p>Ставка дисконтирования — {num(freight.discount * 100)}%. Потоки предполагают постоянные цены и объёмы. Расчёт до налогов, без замен и остаточной стоимости.</p>
+
+    <details><summary>Поток, зарядка и экономия времени</summary>
+     <p>Пилот в Селятино рассчитан на {chainPilotInput.visits} визитов за день, {freight.workDays} рабочих дней в год, {chainPilotInput.wait} минут ожидания и {chainPilotInput.dock} минут погрузки. Терминал работает {freight.terminalHours} часов, расчётный бюджет энергии соответствует {num(freight.utilisation * 100)}% этого времени. Для подачи энергии доступно {num(freightPilot.service.inputKW)} кВт.</p>
+     <p>Прибытия в модели распределены равномерно. Заряд при въезде — 55%, 35% и 15% для 20%, 60% и 20% визитов соответственно. Для {freight.nextKm} км при расходе {num(freight.consumptionKWhKm,1)} кВт·ч/км и резерве {num(freight.reserveSOC * 100)}% батареи требуется {num(freightPilot.service.groups[1].routeKWh)} кВт·ч. Если энергии хватает, тягач пропускает зарядку. Остальные делят мощность поровну до {freight.moduleKW} кВт на модуль и заряжаются в пределах стоянки и свободной ёмкости батареи.</p>
+     <p>По каждому визиту экономия времени определяется энергией, которая заменяет проводную зарядку до следующего участка. Её делят на полезную мощность провода. Избыток сверх потребности этого участка оплачивается по тарифу HybridCell. Экономия покупки энергии по проводу на этот избыток в финансовой модели не начисляется.</p>
+     <p>При базовом потоке сокращение времени проводной зарядки — {num(freightPilot.service.savedMinutes,2)} мин/визит. Если у всех {num(freightPilot.service.coveredVisits)} тягачей, которым хватило подзарядки, исчезнет отдельный {freight.wiredStopMinutes}-минутный заезд, экономия достигнет {num(freightPilot.service.savedMinutes + freightPilot.service.stopSavingsMinutes,2)} мин/визит. Этот дополнительный эффект в NPV не включён.</p>
+     <p>Целевой расчёт предполагает, что перевозчик займёт заказами {num(pilotTerms.productiveShare * 100,1)}% сэкономленного времени при прибыли {rub(pilotTerms.marginPerHour)}/ч. В базовом потоке это {num(freightStress.productiveMinutes,2)} мин/визит. При действующей станции нужно не менее {num(Math.ceil(freightStress.minimumProductiveMinutes! * 100) / 100,2)} мин/визит. Время и загрузка заказами требуют подтверждения по полным сменам.</p>
+    </details>
+
+    <details><summary>Смета и тарифы пилота</summary>
+     <p>Перевозчик платит {num(pilotTerms.hybridRate,2)} ₽/кВт·ч на батарее. Оператор перечисляет HybridCell {num(pilotTerms.royalty,2)} ₽ за тот же кВт·ч. Цена из сети — {num(pilotTerms.gridRate,2)} ₽/кВт·ч. КПД от сети до батареи — {num(freight.wirelessEfficiency * 100)}% у HybridCell и {num(freight.wiredEfficiency * 100)}% у провода.</p>
+     <p>При действующей станции и доплате за монтаж {rub(pilotScenarios.higherInstallationQuote.partnerPremium)} минимальный тариф оператора составляет около {num(freightStress.operatorMinimumRate!,2)} ₽/кВт·ч. При целевой загрузке времени расчётный предел перевозчика — около {num(freightStress.carrierMaximumRate!,2)} ₽/кВт·ч.</p>
+     <p>Новая собственная станция оценена в {rub(pilotTerms.wiredCapex)}, её обслуживание — {rub(pilotTerms.wiredMaintenance)}/год. Для площадки HybridCell базовая смета составляет {rub(freightPilot.costs.capex)}. Шкафы и инверторы — {rub(freightPilot.costs.cabinets + freightPilot.costs.inverters)}, подключение — {rub(freightPilot.costs.connection)}, проектирование, испытания и резерв — {rub(freightPilot.costs.design)}. Из бюджета на места выделены дорожные модули по {rub(pilotTerms.modulePrice)}. Остаток этой статьи и чистая доплата {rub(pilotScenarios.base.partnerPremium)} или {rub(pilotScenarios.higherInstallationQuote.partnerPremium)} относятся к работам монтажного партнёра у оператора.</p>
+     <p>Бортовой приёмник стоит {rub(pilotTerms.receiverPrice)}, его установка — {rub(pilotTerms.receiverInstall)}. Затраты поровну делят оператор и перевозчик. Маржа {pilotTerms.equipmentMarginPercent}% применяется к дорожным модулям и приёмникам. ФОТ {rub(pilotTerms.payrollMonthly)}/мес. учтён за {pilotTerms.developmentMonths} месяца разработки и {pilotTerms.deploymentMonths} месяц внедрения в год 0. После запуска поддержка стоит {rub(pilotTerms.developerSupportAnnual)}/год.</p>
+     <p>Цены оборудования и монтажа требуют коммерческих предложений. Для пилота также нужно подтвердить доступную мощность, энергию на счётчике и батареях, количество исключённых заездов и время, фактически занятое заказами.</p>
     </details>
     <h3>Экономика диагностики</h3>
     <h4>Годовой эффект</h4>

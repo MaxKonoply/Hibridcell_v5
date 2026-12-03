@@ -16,9 +16,8 @@ export function formulas(
   ];
   return {
     required: [
-      'Предварительная мощность = визиты × целевая энергия / (КПД × часы работы × загрузка).',
-      `${input.visits} × ${m.targetKWh} / (${num(m.wirelessEfficiency, 2)} × ${m.terminalHours} × ${num(m.utilisation, 2)}) = ${num(config.rawKW, 2)} кВт. Округление вверх с шагом ${m.moduleKW} кВт → ${num(config.requiredKW)} кВт.`,
-      'Для оценки по целевому объёму используется весь входящий поток. Фактическая потребность зависит от заряда при прибытии.',
+      'Оценка мощности для зарядки в течение всей штатной стоянки с учётом доли визитов с дефицитом и свободной ёмкости батарей.',
+      `${input.visits} × ${num(config.plannedKWh, 2)} кВт·ч / (${num(m.wirelessEfficiency, 2)} × ${num(effectiveHours)} ч) = ${num(config.rawKW, 2)} кВт. Округление вверх с шагом ${m.moduleKW} кВт → ${num(config.requiredKW)} кВт.`,
     ],
     available: [
       input.manualGrid === null
@@ -33,16 +32,14 @@ export function formulas(
       `Ожидание: ${waitCapacity === null ? 'нулевая стоянка' : `⌊${config.waitPlaces} × ${num(effectiveHours * 60)} / ${input.wait}⌋ = ${waitCapacity}`}. Погрузка: ${dockCapacity === null ? 'нулевая стоянка' : `⌊${config.dockPlaces} × ${num(effectiveHours * 60)} / ${input.dock}⌋ = ${dockCapacity}`}. ${s.physical === null ? 'Обе стоянки нулевые, предел по местам не оценивается.' : `Предел задаёт меньшая применимая оценка: ${s.physical} визитов/сутки.`}`,
     ],
     energyCapacity: [
-      `Энергетический эквивалент = ⌊мощность подключения × эффективные часы × КПД / цель⌋.`,
-      `⌊${num(s.inputKW)} × ${num(effectiveHours)} × ${num(m.wirelessEfficiency, 2)} / ${m.targetKWh}⌋ = ${s.energyCapacity} полных объёмов по ${m.targetKWh} кВт·ч/сутки.`,
-      'Это верхняя граница по энергии. Результат конкретного визита зависит от времени стоянки, заряда батареи и одновременных сессий.',
+      `${num(s.inputKW)} кВт × ${num(effectiveHours)} ч × ${num(m.wirelessEfficiency, 2)} = ${num(s.dailyBatteryBudget)} кВт·ч на батареях за сутки.`,
     ],
     served: [
       `Обслуженный поток = минимум из ${input.visits} прибытий и ${s.physical === null ? 'доступных мест (при нулевой стоянке ограничения нет)' : s.physical + ' визитов по местам'} = ${s.served} визитов/сутки.`,
     ],
     charge: [
       `Средняя энергия = Σ (доля категории × энергия за визит) = ${s.groups.map(g => num(g.share, 1) + ' × ' + num(g.energy, 2)).join(' + ')} = ${num(s.energy, 2)} кВт·ч/визит.`,
-      `Одновременная сетевая мощность на тягач = min(${m.moduleKW} кВт, ${num(s.inputKW)} кВт / число активных тягачей). После достижения цели, смены зоны или отъезда мощность пересчитывается. Пик модели ${num(s.peakKW, 1)} кВт.`,
+      `Одновременная сетевая мощность на тягач = min(${m.moduleKW} кВт, ${num(s.inputKW)} кВт / число активных тягачей). После заполнения батареи, смены зоны или отъезда мощность пересчитывается. Пик модели ${num(s.peakKW, 1)} кВт.`,
       `Энергия на каждом интервале = входная мощность × ${num(m.wirelessEfficiency, 2)} × минуты / 60. Суточный бюджет на батарее — ${num(s.dailyBatteryBudget)} кВт·ч.`,
     ],
     annualEnergy: [

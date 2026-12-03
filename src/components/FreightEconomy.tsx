@@ -5,7 +5,7 @@ import { FreightFormula } from './FreightFormula';
 import { FreightChain } from './FreightChain';
 import { formulas, num } from './freightFormulas';
 import { chainPilotInput, chainSite } from '../models/freightChain';
-import { freight as m, wiredUsefulKW, type TerminalInputs } from '../models/freightEconomy';
+import { freight as m, type TerminalInputs } from '../models/freightEconomy';
 import './freightEconomy.css';
 
 type Lines = string[];
@@ -35,14 +35,38 @@ export function FreightEconomy() {
   const site = useMemo(() => chainSite(input), [input]);
   const { config, service: s } = site;
   const explain = formulas(input, config, s);
+  const visitsNeedingCharge = s.served * s.groups.reduce((share, group) => share + (group.need > 0 ? group.share : 0), 0);
   const update = <Key extends keyof TerminalInputs>(key: Key, value: TerminalInputs[Key]) =>
     setInput(previous => ({ ...previous, [key]: value }));
 
   return <section className="fe" aria-label="Экономика грузового подъезда">
+    <section className="panel content-panel fe-overview" aria-labelledby="freight-overview-title">
+      <header className="fe-overview-head">
+        <div>
+          <h2 id="freight-overview-title">Зарядка на грузовом терминале</h2>
+          <p>Пилот в Селятино · {s.served} визитов в сутки · {site.costs.places} мест · {num(s.inputKW)} кВт на зарядку</p>
+        </div>
+      </header>
+      <dl className="fe-chain-kpis">
+        <div className="fe-kpi">
+          <dt className="fe-kpi-label">Средняя подзарядка<Formula label="Средняя подзарядка" lines={explain.charge}/></dt>
+          <dd><strong>{num(s.energy, 2)}</strong> кВт·ч/визит</dd>
+        </div>
+        <div className="fe-kpi">
+          <dt className="fe-kpi-label">Заряда хватило на следующий участок</dt>
+          <dd><strong>{num(s.coveredVisits, 1)} из {num(visitsNeedingCharge, 1)}</strong></dd>
+          <dd className="fe-chain-caption">Визиты с потребностью в зарядке</dd>
+        </div>
+        <div className="fe-kpi">
+          <dt className="fe-kpi-label">Экономия времени зарядки</dt>
+          <dd><strong>{num(s.savedMinutes, 2)}</strong> мин/визит</dd>
+        </div>
+      </dl>
+    </section>
     <FreightChain site={site}/>
     <section className="panel content-panel fe-scenario" aria-labelledby="freight-scenario-title">
       <div className="fe-section-head">
-        <h3 id="freight-scenario-title">Параметры сценария</h3>
+        <h3 id="freight-scenario-title">Поток и время стоянки</h3>
         <button type="button" className="fe-reset" onClick={() => setInput(chainPilotInput)}><RotateCcw size={14} aria-hidden="true"/> Сбросить</button>
       </div>
       <div className="fe-controls">
@@ -70,7 +94,7 @@ export function FreightEconomy() {
         <div className="fe-detail-columns">
           <div>
             <Readings rows={[
-              ['Требуемая мощность', num(config.requiredKW) + ' кВт', explain.required],
+              ['Мощность для зарядки всю стоянку', num(config.requiredKW) + ' кВт', explain.required],
               ['Места ожидания', config.waitPlaces, explain.waitPlaces],
               ['Места погрузки и разгрузки', config.dockPlaces, explain.dockPlaces],
             ]}/>
@@ -91,50 +115,27 @@ export function FreightEconomy() {
         </div>
         <Readings rows={[
           ['Пропускная способность мест', s.physical === null ? 'Не оценивается' : `${s.physical} визитов/сутки`, explain.physical],
-          ['Энергетическая пропускная способность', `${s.energyCapacity} зарядок по ${m.targetKWh} кВт·ч в сутки`, explain.energyCapacity],
+          ['Суточный предел энергии', `${num(s.dailyBatteryBudget)} кВт·ч на батареях`, explain.energyCapacity],
         ]}/>
       </Disclosure>
 
-      <Disclosure title="Подача зарядки">
+      <Disclosure title="Заряды при въезде и выезде">
         <Readings rows={[
-          ['Средняя подзарядка за визит', num(s.energy, 2) + ' кВт·ч', explain.charge],
           ['Годовая энергия на аккумуляторах', num(s.terminalEnergyKWh) + ' кВт·ч', explain.annualEnergy],
         ]}/>
         <table className="fe-charge-table">
-          <thead><tr><th scope="col">Заряд при прибытии</th><th scope="col">Доля</th><th scope="col">Потребность, кВт·ч</th><th scope="col">Подзарядка, кВт·ч</th></tr></thead>
+          <thead><tr><th scope="col">Заряд при прибытии</th><th scope="col">Доля</th><th scope="col">Нужно, кВт·ч</th><th scope="col">Получено, кВт·ч в среднем</th></tr></thead>
           <tbody>{s.groups.map(g => <tr key={g.label}>
             <th scope="row">{num(g.soc * 100)}% <span className="fe-charge-label">· {g.label}</span></th>
             <td>{num(g.share * 100)}%</td><td>{num(g.need, 2)}</td>
             <td><span className="fe-table-value">{num(g.energy, 2)}<Formula label={'Подзарядка · ' + g.label} lines={[
               `Энергия на маршруте с резервом = ${m.nextKm} км × ${num(m.consumptionKWhKm, 1)} кВт·ч/км + ${m.batteryKWh} × ${num(m.reserveSOC, 2)} = ${num(g.routeKWh, 2)} кВт·ч.`,
-              `Потребность = min(${num(g.freeKWh)} кВт·ч свободной ёмкости, max(0, ${num(g.routeKWh)} − ${num(g.arrivalKWh)})) = ${num(g.need)} кВт·ч. Цель для этой группы ${num(g.target)} кВт·ч.`,
-              `По событиям подано ${num(g.wait, 2)} при ожидании + ${num(g.dock, 2)} при погрузке = ${num(g.energy, 2)} кВт·ч/визит. Остаток к восполнению на проводной станции — ${num(g.need - g.energy, 2)} кВт·ч.`,
+              `Потребность = min(${num(g.freeKWh)} кВт·ч свободной ёмкости, max(0, ${num(g.routeKWh)} − ${num(g.arrivalKWh)})) = ${num(g.need)} кВт·ч.`,
+              `По событиям подано ${num(g.wait, 2)} при ожидании + ${num(g.dock, 2)} при погрузке = ${num(g.energy, 2)} кВт·ч/визит. Остаток к восполнению на проводной станции — ${num(Math.max(0, g.need - g.usefulEnergy), 2)} кВт·ч.`,
               ...explain.charge.slice(1),
             ]}/></span></td>
           </tr>)}</tbody>
         </table>
-      </Disclosure>
-
-      <Disclosure title="Системы и условия">
-        <div className="fe-detail-columns">
-          <Readings rows={[
-            ['Аккумулятор условного тягача', m.batteryKWh + ' кВт·ч'],
-            ['Энергопотребление', num(m.consumptionKWhKm, 1) + ' кВт·ч/км'],
-            ['Средний заряд при прибытии', num(m.arrivalSOC * 100) + '%'],
-            ['До следующей зарядки', m.nextKm + ' км'],
-            ['Минимальный резерв', num(m.reserveSOC * 100) + '%'],
-            ['Целевая подзарядка', m.targetKWh + ' кВт·ч/визит'],
-            ['КПД HybridCell / проводной зарядки', `${num(m.wirelessEfficiency * 100)}% / ${num(m.wiredEfficiency * 100)}%`],
-          ]}/>
-          <Readings rows={[
-            ['Рабочие дни', m.workDays + ' в год'],
-            ['Работа терминала', m.terminalHours + ' ч/сутки'],
-            ['Целевая загрузка', num(m.utilisation * 100) + '%'],
-            ['Предел модуля · сеть / батарея', `${m.moduleKW} / ${m.moduleKW * m.wirelessEfficiency} кВт`],
-            ['Проводная станция · сеть / батарея', `${m.wiredInputKW} / ${wiredUsefulKW} кВт`],
-          ]}/>
-        </div>
-        <p className="fe-note">При среднем заряде в батарее {num(s.groups[1].arrivalKWh)} кВт·ч. На {m.nextKm} км с резервом нужно {num(s.groups[1].routeKWh)} кВт·ч, дефицит составляет {num(s.groups[1].need)} кВт·ч. Целевые {m.targetKWh} кВт·ч покрывают его частично. Проводная зарядка между сменами сохраняется.</p>
       </Disclosure>
 
     </section>

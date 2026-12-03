@@ -10,33 +10,33 @@ function close(value: number, expected: number) {
 test('Target pilot tracks all three NPVs and splits the installed receivers evenly', () => {
   const result = evaluateChain();
   const { costs } = chainSite(chainPilotInput);
-  close(result.annualKWh, 1_320_000);
+  close(result.annualKWh, 1_972_080);
+  close(result.annualRouteKWh, 1_856_408.4);
   assert.equal(result.trucks, 20);
   assert.equal(result.operatorReceivers, 3_000_000);
   assert.equal(result.carrierReceivers, 3_000_000);
   assert.equal(result.receiverEquipment + result.receiverInstallation, 6_000_000);
   assert.equal(result.partnerWorks + result.moduleSales, costs.placesBudget + 500_000);
-  assert.equal(result.operatorCapex, 20_000_000);
+  assert.equal(result.operatorCapex, 20_800_000);
   assert.equal(result.equipmentSales, result.moduleSales + result.receiverEquipment);
   assert.equal(result.equipmentMargin, 434_805);
-  close(result.developerNPV, 4_928_077.09);
-  close(result.operatorNPV, 5_040_018.51);
-  close(result.carrierNPV, 7_507_492.14);
-  close(result.totalNPV, 17_475_587.75);
+  close(result.developerNPV, 8_612_474.53);
+  close(result.operatorNPV, 4_636_377.44);
+  close(result.carrierNPV, 20_014_078.08);
+  close(result.totalNPV, 33_262_930.05);
 });
 
-test('Reference time changes only the carrier and a higher partner quote changes only the operator', () => {
-  const target = evaluateChain();
-  const reference = evaluateChain('new', undefined, pilotScenarios.reference);
-  const high = evaluateChain('new', undefined, pilotScenarios.higherInstallationQuote);
-  close(target.loadedHours, 7150);
-  close(reference.loadedHours, 6330.5);
-  close(reference.carrierNPV, 2_877_134.37);
-  close(reference.operatorNPV, target.operatorNPV);
-  close(reference.developerNPV, target.developerNPV);
-  close(high.operatorNPV, target.operatorNPV - 2_500_000);
-  close(high.carrierNPV, target.carrierNPV);
-  close(high.developerNPV, target.developerNPV);
+test('All four pilot cases have positive NPVs, with a higher quote charged only to the operator', () => {
+  for (const alternative of ['new', 'existing'] as const) {
+    const base = evaluateChain(alternative);
+    const high = evaluateChain(alternative, undefined, pilotScenarios.higherInstallationQuote);
+    for (const result of [base, high]) {
+      assert.ok(result.developerNPV > 0 && result.operatorNPV > 0 && result.carrierNPV > 0);
+    }
+    close(high.operatorNPV, base.operatorNPV - 2_500_000);
+    close(high.carrierNPV, base.carrierNPV);
+    close(high.developerNPV, base.developerNPV);
+  }
 });
 
 test('An existing station offers no avoided investment or maintenance', () => {
@@ -44,8 +44,7 @@ test('An existing station offers no avoided investment or maintenance', () => {
   assert.equal(existing.wiredCapex, 0);
   assert.equal(existing.wiredMaintenance, 0);
   assert.equal(existing.carrier[0].cash, -3_000_000);
-  close(existing.carrierNPV, -10_275_108.22);
-  assert.ok(existing.carrierMaximumRate! < existing.operatorMinimumRate!);
+  close(existing.carrierNPV, 2_231_477.72);
 });
 
 test('Year zero includes launch payroll, and each year includes only recurring support', () => {
@@ -54,10 +53,10 @@ test('Year zero includes launch payroll, and each year includes only recurring s
   assert.equal(result.launchPayroll, 2_400_000);
   assert.equal(result.developer[0].cash, -1_965_195);
   assert.equal(result.developer.length, 11);
-  close(result.royalties, 1_320_000);
-  close(result.developer[10].cash, 1_220_000);
-  close(result.developerNPV, -1_965_195 + 1_220_000 * tenYears);
-  close(result.operatorNPV, -20_000_000 + result.operatorCash * tenYears);
+  close(result.royalties, 1_972_080);
+  close(result.developer[10].cash, 1_872_080);
+  close(result.developerNPV, -1_965_195 + 1_872_080 * tenYears);
+  close(result.operatorNPV, -20_800_000 + result.operatorCash * tenYears);
   close(result.carrierNPV, 12_240_000 + result.carrierCash * tenYears);
   close(result.operator[1].presentValue, result.operatorCash / 1.12);
   close(result.operator[10].presentValue, result.operatorCash / 1.12 ** 10);
@@ -69,8 +68,7 @@ test('Changing the terminal flow updates the park and NPV, including zero energy
   const idle = evaluateChain('new', chainSite({ ...chainPilotInput, visits: 0 }));
   const noGrid = evaluateChain('new', chainSite({ ...chainPilotInput, manualGrid: 0 }));
   assert.equal(small.trucks, 10);
-  close(small.annualKWh, 660_000);
-  close(small.loadedHours, 3575);
+  close(small.annualKWh, 1_150_380);
   assert.equal(idle.wiredCapex, 0);
   assert.equal(idle.operatorReceivers + idle.carrierReceivers + idle.partnerPremium, 0);
   close(idle.totalNPV, -2_400_000 - 100_000 * annuity);
@@ -79,8 +77,11 @@ test('Changing the terminal flow updates the park and NPV, including zero energy
   assert.equal(noGrid.carrierMaximumRate, null);
 });
 
-test('Break-even prices reconcile with each participant’s NPV', () => {
-  const result = evaluateChain();
+test('Break-even prices and productive time reconcile and surplus contributes no route savings', () => {
+  const result = evaluateChain('existing');
   close(result.operatorNPV, (pilotTerms.hybridRate - result.operatorMinimumRate!) * result.annualKWh * annuity);
   close(result.carrierNPV, (result.carrierMaximumRate! - pilotTerms.hybridRate) * result.annualKWh * annuity);
+  close(result.carrierNPV, (result.productiveMinutes - result.minimumProductiveMinutes!) * 550_000 * annuity);
+  close(result.wiredEnergy, result.annualRouteKWh / 0.95 * pilotTerms.gridRate);
+  assert.ok(result.annualRouteKWh < result.annualKWh);
 });

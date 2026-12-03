@@ -15,9 +15,9 @@ function assertFinite(value: unknown): void {
 
 test('Terminal sizing recomputes intermediate and standard flows without module caps', () => {
   for (const [visits, wait, dock, required, physical] of [
-    [0, 0, 0, 0, 0], [50, 1, 3, 300, 61], [100, 1, 5, 600, 102],
-    [150, 2, 8, 900, 164], [200, 2, 10, 1050, 205], [300, 3, 15, 1650, 308],
-    [101, 1, 5, 600, 102],
+    [0, 0, 0, 0, 0], [50, 1, 3, 450, 61], [100, 1, 5, 750, 102],
+    [150, 2, 8, 1050, 164], [200, 2, 10, 1500, 205], [300, 3, 15, 2100, 308],
+    [101, 1, 5, 750, 102],
   ]) {
     const input = { ...initialInputs, visits };
     const config = sizing(input);
@@ -48,7 +48,7 @@ test('Zero or limited grid changes energy but keeps physical capacity and honors
   assert.equal(zero.physical, 102);
   assert.equal(zero.served, 100);
   assert.equal(limited.physical, 102);
-  assert.equal(limited.energyCapacity, 59);
+  close(limited.dailyBatteryBudget, 2988);
   assert.equal(limited.peakKW, 300);
   close(limited.energy, 29.88);
   assert.equal(sizing({ ...limitedGrid, visits: 200 }).availableKW, 300);
@@ -75,12 +75,12 @@ test('Charging respects free battery capacity, reserve, energy need and both dwe
   assert.equal(demandFor(0.35, 0).need, 0);
   close(demandFor(0.99, 500).need, 4);
   close(base.groups[1].wait, 14.525);
-  close(base.groups[1].dock, 35.475);
+  close(base.groups[1].dock, 72.625);
   const zeroWait = { ...initialInputs, wait: 0 };
   const waitResult = charging(zeroWait, sizing(zeroWait));
   assert.equal(sizing(zeroWait).waitPlaces, 0);
   assert.ok(waitResult.groups.every(g => g.wait === 0));
-  close(waitResult.energy, 40);
+  close(waitResult.energy, 58.1);
   const zeroDwell = { ...initialInputs, wait: 0, dock: 0 };
   assert.equal(charging(zeroDwell, sizing(zeroDwell)).energy, 0);
   assert.equal(physicalCapacity(zeroDwell, sizing(zeroDwell)), null);
@@ -90,22 +90,22 @@ test('Fixed configuration stops service at the physical ceiling independently of
   const config = sizing(initialInputs);
   const atCeiling = charging(initialInputs, config, 102);
   assert.equal(atCeiling.served, 102);
-  assert.equal(atCeiling.energyCapacity, 119);
+  close(atCeiling.dailyBatteryBudget, 7470);
   assert.deepEqual(charging(initialInputs, config, 300), atCeiling);
   const constrained = charging(initialInputs, { ...config, inputKW: 300 }, 300);
   assert.equal(constrained.served, 102);
-  assert.equal(constrained.energyCapacity, 59);
+  close(constrained.dailyBatteryBudget, 2988);
   assert.ok(constrained.terminalEnergyKWh <= 300 * effectiveHours * m.wirelessEfficiency * m.workDays + 1e-6);
 });
 
 test('Automatic configuration preserves the equipment estimate and energy per year', () => {
   const config = sizing(initialInputs);
   const costs = estimate(config);
-  assert.equal(costs.blocks, 2);
-  assert.equal(costs.inverters, 4_000_000);
-  assert.equal(costs.capex, 17_300_000);
+  assert.equal(costs.blocks, 3);
+  assert.equal(costs.inverters, 6_000_000);
+  assert.equal(costs.capex, 21_300_000);
   assert.equal(costs.maintenance, 900_000);
-  close(charging(initialInputs, config).terminalEnergyKWh, 1_320_000);
+  close(charging(initialInputs, config).terminalEnergyKWh, 2_300_760);
 });
 
 test('Demand, installed modules, grid, and numeric bounds hold across varied dwell lengths and non-round flows', () => {
@@ -119,13 +119,30 @@ test('Demand, installed modules, grid, and numeric bounds hold across varied dwe
         assert.equal(service.served, visits);
         assert.ok(service.peakKW <= config.availableKW + 1e-8);
         assert.ok(service.energy * visits <= service.dailyBatteryBudget + 1e-6);
+        assert.ok(service.routeEnergy <= service.energy + 1e-8);
+        assert.ok(service.coveredVisits <= service.served + 1e-8);
         for (const g of service.groups) {
           assert.ok(g.energy >= 0 && g.energy <= g.target + 1e-8 && g.energy <= g.freeKWh + 1e-8);
           assert.ok(g.wait <= wait * m.moduleKW * m.wirelessEfficiency / 60 + 1e-8);
           assert.ok(g.dock <= dock * m.moduleKW * m.wirelessEfficiency / 60 + 1e-8);
+          assert.ok(g.usefulEnergy <= Math.min(g.need, g.energy) + 1e-8);
           assert.ok(g.savedMinutes >= 0 && g.savedMinutes <= g.wiredMinutes + 1e-8);
         }
       }
     }
   }
+});
+
+
+test('A 600 kW pilot shares power equally and counts covered routes and usable energy per visit', () => {
+  const input = { ...initialInputs, manualGrid: 600 };
+  const pilot = charging(input, sizing(input));
+  close(pilot.energy, 59.76);
+  close(pilot.dailyBatteryBudget, 5976);
+  close(pilot.coveredVisits, 58);
+  close(pilot.groups[1].energy, 74.5201666667);
+  close(pilot.groups[2].energy, 75.2395);
+  assert.ok(pilot.groups[1].usefulEnergy < 69);
+  close(pilot.savedMinutes, 23.686231579);
+  close(pilot.stopSavingsMinutes, 4.64);
 });
