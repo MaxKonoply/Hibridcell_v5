@@ -1,4 +1,4 @@
-import { effectiveHours, freight as m, type TerminalInputs, type charging, type sizing } from '../models/freightEconomy';
+import { freight, type ChargingSettings, type TerminalInputs, type charging, type sizing } from '../models/freightEconomy';
 
 export const num = (value: number, precision = 0) =>
   value.toLocaleString('ru-RU', { maximumFractionDigits: precision });
@@ -6,8 +6,9 @@ export const rub = (value: number) => num(value) + ' ₽';
 export const million = (value: number) => num(value / 1e6, 2) + ' млн ₽';
 
 export function formulas(
-  input: TerminalInputs, config: ReturnType<typeof sizing>, s: ReturnType<typeof charging>,
+  input: TerminalInputs, config: ReturnType<typeof sizing>, s: ReturnType<typeof charging>, m: ChargingSettings,
 ) {
+  const effectiveHours = m.terminalHours * m.utilisation;
   const waitCapacity = input.wait ? Math.floor(config.waitPlaces * effectiveHours * 60 / input.wait) : null;
   const dockCapacity = input.dock ? Math.floor(config.dockPlaces * effectiveHours * 60 / input.dock) : null;
   const place = (minutes: number, count: number) => [
@@ -21,7 +22,7 @@ export function formulas(
     ],
     available: [
       input.manualGrid === null
-        ? `Автоматический режим выбирает большее из двух значений: ${num(config.requiredKW)} кВт для зарядки в течение стоянки и ${num(config.scaledGridKW)} кВт по потоку визитов. Предел настройки — ${num(m.limits.grid)} кВт. Расчётное подключение — ${num(config.availableKW)} кВт.`
+        ? `Автоматический режим выбирает большее из двух значений: ${num(config.requiredKW)} кВт для зарядки в течение стоянки и ${num(config.scaledGridKW)} кВт по потоку визитов. Предел настройки — ${num(freight.limits.grid)} кВт. Расчётное подключение — ${num(config.availableKW)} кВт.`
         : `Ручной режим = введённый лимит ${num(config.availableKW)} кВт.`,
       'Лимит сети в Селятино требует подтверждения. Подключение в смете дополнительно ограничено суммарной входной мощностью установленных модулей.',
     ],
@@ -38,7 +39,7 @@ export function formulas(
       `Обслуженный поток = минимум из ${input.visits} прибытий и ${s.physical === null ? 'доступных мест (при нулевой стоянке ограничения нет)' : s.physical + ' визитов по местам'} = ${s.served} визитов/сутки.`,
     ],
     charge: [
-      `Средняя энергия = Σ (доля категории × энергия за визит) = ${s.groups.map(g => num(g.share, 1) + ' × ' + num(g.energy, 2)).join(' + ')} = ${num(s.energy, 2)} кВт·ч/визит.`,
+      `Средняя энергия = Σ (доля категории × энергия за визит) = ${s.groups.map(g => num(g.share, 3) + ' × ' + num(g.energy, 2)).join(' + ')} = ${num(s.energy, 2)} кВт·ч/визит.`,
       `Одновременная сетевая мощность на тягач = min(${m.moduleKW} кВт, ${num(s.inputKW)} кВт / число активных тягачей). После заполнения батареи, смены зоны или отъезда мощность пересчитывается. Пик модели ${num(s.peakKW, 1)} кВт.`,
       `Энергия на каждом интервале = входная мощность × ${num(m.wirelessEfficiency, 2)} × минуты / 60. Время зарядки ограничивают стоянка и часы работы терминала.`,
     ],

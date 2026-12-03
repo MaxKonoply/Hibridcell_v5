@@ -3,9 +3,10 @@ import { ChevronDown, RotateCcw } from 'lucide-react';
 import { Slider } from './Controls';
 import { FreightFormula } from './FreightFormula';
 import { FreightChain } from './FreightChain';
-import { formulas, num } from './freightFormulas';
-import { chainPilotInput, chainSite } from '../models/freightChain';
-import { freight as m, type TerminalInputs } from '../models/freightEconomy';
+import { budgetGroups, commercialGroups, operatingGroups, FreightFields } from './FreightInputs';
+import { formulas, num, rub } from './freightFormulas';
+import { budgetDefaults, commercialDefaults, chainPilotInput, chainSite, evaluateChain, type ChargingAlternative } from '../models/freightChain';
+import { freight, operatingDefaults, type TerminalInputs } from '../models/freightEconomy';
 import './freightEconomy.css';
 
 type Lines = string[];
@@ -32,14 +33,19 @@ function Disclosure({ title, children }: { title: string; children: ReactNode })
 
 export function FreightEconomy() {
   const [input, setInput] = useState(chainPilotInput);
-  const site = useMemo(() => chainSite(input), [input]);
+  const [m, setOperating] = useState(operatingDefaults);
+  const [budget, setBudget] = useState(budgetDefaults);
+  const [terms, setTerms] = useState(commercialDefaults);
+  const [alternative, setAlternative] = useState<ChargingAlternative>('new');
+  const site = useMemo(() => chainSite(input, m, budget), [input, m, budget]);
   const { config, service: s } = site;
-  const explain = formulas(input, config, s);
+  const finance = evaluateChain(alternative, site, terms);
+  const explain = formulas(input, config, s, m);
   const update = <Key extends keyof TerminalInputs>(key: Key, value: TerminalInputs[Key]) =>
     setInput(previous => ({ ...previous, [key]: value }));
 
   return <section className="fe" aria-label="Экономика грузового подъезда">
-    <FreightChain site={site}/>
+    <FreightChain site={site} terms={terms} result={finance} alternative={alternative} onAlternativeChange={setAlternative}/>
     <section className="panel content-panel fe-scenario" aria-labelledby="freight-scenario-title">
       <div className="fe-section-head">
         <h3 id="freight-scenario-title">Поток и время стоянки</h3>
@@ -48,7 +54,7 @@ export function FreightEconomy() {
       <div className="fe-controls">
         <div className="fe-flow">
           <Slider label="Посещений тягачами в сутки" value={input.visits} unit="визитов"
-            min={0} max={m.limits.visits} onChange={value => update('visits', value)}/>
+            min={0} max={freight.limits.visits} onChange={value => update('visits', value)}/>
           <div className="fe-presets" role="group" aria-label="Сценарии посещаемости">
             {[50, 100, 150, 200, 300].map(visits => <button key={visits} type="button"
               aria-pressed={input.visits === visits} onClick={() => update('visits', visits)}>{visits}</button>)}
@@ -59,8 +65,8 @@ export function FreightEconomy() {
           </div>
         </div>
         <div className="fe-times">
-          <Slider label="Ожидание допуска" value={input.wait} min={0} max={m.limits.wait} unit="мин" onChange={value => update('wait', value)}/>
-          <Slider label="Погрузка и разгрузка" value={input.dock} min={0} max={m.limits.dock} unit="мин" onChange={value => update('dock', value)}/>
+          <Slider label="Ожидание допуска" value={input.wait} min={0} max={freight.limits.wait} unit="мин" onChange={value => update('wait', value)}/>
+          <Slider label="Погрузка и разгрузка" value={input.dock} min={0} max={freight.limits.dock} unit="мин" onChange={value => update('dock', value)}/>
         </div>
       </div>
     </section>
@@ -105,7 +111,7 @@ export function FreightEconomy() {
             </div>
             {input.manualGrid === null
               ? <p className="fe-grid-auto">Доступная мощность <strong>{num(config.availableKW)} кВт</strong></p>
-              : <Slider label="Доступная мощность" value={config.availableKW} min={0} max={m.limits.grid} step={m.optimisationStepKW} unit="кВт" onChange={value => update('manualGrid', value)}/>}
+              : <Slider label="Доступная мощность" value={config.availableKW} min={0} max={freight.limits.grid} step={freight.optimisationStepKW} unit="кВт" onChange={value => update('manualGrid', value)}/>}
           </div>
         </div>
         <Readings rows={[
@@ -133,6 +139,26 @@ export function FreightEconomy() {
         </table>
       </Disclosure>
 
+    </section>
+    <section className="panel content-panel fe-details" aria-label="Смета и допущения">
+      <Disclosure title="Смета проекта">
+        <Readings rows={[
+          ['Вложения оператора', rub(finance.operatorCapex)],
+          ['Доля перевозчика в оснащении тягачей', rub(finance.carrierReceivers)],
+          ['ФОТ HybridCell до запуска', rub(finance.launchPayroll)],
+        ]}/>
+        <button type="button" className="fe-reset fe-input-reset" onClick={() => setBudget(budgetDefaults)}><RotateCcw size={14} aria-hidden="true"/> Сбросить смету</button>
+        <div className="fe-input-groups">
+          <FreightFields groups={budgetGroups} value={budget} onChange={setBudget}/>
+        </div>
+      </Disclosure>
+      <Disclosure title="Допущения расчёта">
+        <button type="button" className="fe-reset fe-input-reset" onClick={() => { setOperating(operatingDefaults); setTerms(commercialDefaults); }}><RotateCcw size={14} aria-hidden="true"/> Сбросить допущения</button>
+        <div className="fe-input-groups">
+          <FreightFields groups={commercialGroups} value={terms} onChange={setTerms}/>
+          <FreightFields groups={operatingGroups} value={m} onChange={setOperating}/>
+        </div>
+      </Disclosure>
     </section>
   </section>;
 }

@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
-import { freight } from '../models/freightEconomy';
-import { evaluateChain, pilotTerms, type chainSite, type ChargingAlternative } from '../models/freightChain';
+import { type evaluateChain, type CommercialSettings, type chainSite, type ChargingAlternative } from '../models/freightChain';
 import { Chart } from './Chart';
 import { FreightFormula } from './FreightFormula';
 import { million, num, rub } from './freightFormulas';
@@ -10,15 +9,19 @@ const alternatives = [
   { id: 'new', label: 'Новая своя станция' },
   { id: 'existing', label: 'Действующая своя станция' },
 ] as const;
-export function FreightChain({ site }: { site: ReturnType<typeof chainSite> }) {
-  const [alternative, setAlternative] = useState<ChargingAlternative>('new');
+export function FreightChain({ site, terms, result: x, alternative, onAlternativeChange }: {
+  site: ReturnType<typeof chainSite>;
+  terms: CommercialSettings;
+  result: ReturnType<typeof evaluateChain>;
+  alternative: ChargingAlternative;
+  onAlternativeChange: (choice: ChargingAlternative) => void;
+}) {
   const [discounted, setDiscounted] = useState(true);
-  const x = evaluateChain(alternative, site);
   const figures = [
     { label: 'HybridCell', schedule: x.developer, value: x.developerNPV, annual: x.developerCash,
       entries: [
         `В год 0 маржа от поставки составляет ${rub(x.equipmentMargin)}, ФОТ до запуска — ${rub(x.launchPayroll)}.`,
-        `Годовой поток = ${rub(x.royalties)} платежей за энергию − ${rub(pilotTerms.developerSupportAnnual)} за поддержку.`,
+        `Годовой поток = ${rub(x.royalties)} платежей за энергию − ${rub(site.budget.developerSupportAnnual)} за поддержку.`,
       ] },
     { label: 'Оператор', schedule: x.operator, value: x.operatorNPV, annual: x.operatorCash,
       entries: [
@@ -35,7 +38,7 @@ export function FreightChain({ site }: { site: ReturnType<typeof chainSite> }) {
     <header className="fe-overview-head">
       <div>
         <h2 id="freight-chain-title">Экономика участников</h2>
-        <p>Тариф {num(pilotTerms.hybridRate, 2)} ₽/кВт·ч на батарее · NPV за {freight.years} лет</p>
+        <p>Тариф {num(terms.hybridRate, 2)} ₽/кВт·ч на батарее · NPV за {terms.years} лет</p>
       </div>
     </header>
 
@@ -44,7 +47,7 @@ export function FreightChain({ site }: { site: ReturnType<typeof chainSite> }) {
         <span id="freight-alternative-label">С чем сравниваем</span>
         <div className="fe-chain-choice fe-presets" role="group" aria-labelledby="freight-alternative-label">
           {alternatives.map(({ id, label }) => <button key={id} type="button" aria-pressed={alternative === id}
-            onClick={() => setAlternative(id)}>{label}</button>)}
+            onClick={() => onAlternativeChange(id)}>{label}</button>)}
         </div>
       </div>
     </div>
@@ -54,15 +57,15 @@ export function FreightChain({ site }: { site: ReturnType<typeof chainSite> }) {
         <dt className="fe-kpi-label">{label}
           <FreightFormula label={'NPV участника «' + label + '»'}>
             {entries.map(line => <p key={line}>{line}</p>)}
-            <p>NPV = поток в год 0 + сумма потоков за годы 1–{freight.years}, приведённых к году 0 по ставке {num(freight.discount * 100)}%.</p>
+            <p>NPV = поток в год 0 + сумма потоков за годы 1–{terms.years}, приведённых к году 0 по ставке {num(terms.discount * 100)}%.</p>
             {label === 'Перевозчик' && x.minimumProductiveMinutes !== null && <p>
               Порог окупаемости перевозчика — {num(Math.ceil(x.minimumProductiveMinutes * 100) / 100, 2)} мин/визит под оплачиваемые заказы. В расчёте используется {num(x.productiveMinutes, 2)} мин/визит.
             </p>}
-            <p>{rub(schedule[0].presentValue)} + ({rub(schedule[1].presentValue)}) + … + ({rub(schedule[freight.years].presentValue)}) = {rub(value)}.</p>
+            <p>{rub(schedule[0].presentValue)} + ({rub(schedule[1].presentValue)}) + … + ({rub(schedule[terms.years].presentValue)}) = {rub(value)}.</p>
           </FreightFormula>
         </dt>
         <dd data-tone={value > 0 ? 'gain' : value < 0 ? 'loss' : undefined}><strong>{million(value)}</strong></dd>
-        <dd className="fe-chain-annual">В год с 1-го по {freight.years}-й <strong>{rub(annual)}</strong></dd>
+        <dd className="fe-chain-annual">В год с 1-го по {terms.years}-й <strong>{rub(annual)}</strong></dd>
       </div>)}
     </dl>
 

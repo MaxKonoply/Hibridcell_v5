@@ -391,3 +391,34 @@ dialog.fe-dialog[open] {
 .fe .fe-chain-schedule .fe-charge-table { table-layout: auto; }
 .fe .fe-chain-schedule .fe-charge-table :is(th,td) { white-space: normal; width: auto; }
 .fe-chain-schedule tfoot { font-weight: 650; }
+
+.fe-input-reset { margin-bottom: 12px; }
+.fe-input-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  align-items: start;
+  gap: 12px;
+}
+.fe-input-group {
+  min-width: 0;
+  margin: 0;
+  padding: 4px 12px 8px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.fe-input-group legend { padding-inline: 5px; font-size: 13px; font-weight: 600; }
+.fe-input-group > p { font-size: 12px; color: var(--muted); margin: 5px 0; }
+.fe-input-group .number-control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) min(48%, 8.5rem);
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  margin: 0;
+  padding: 3px 0;
+}
+.fe-input-group .number-control + .number-control { border-top: 1px solid var(--border); }
+.fe-input-group .number-control > span:first-child { margin: 0; font-size: 13px; line-height: 1.35; }
+.fe-input-group .number-wrap { min-width: 0; min-height: 36px; }
+.fe-input-group .number-wrap input { width: 100%; min-width: 0; font-size: 16px; }
+.fe-input-group .number-wrap small { white-space: nowrap; }

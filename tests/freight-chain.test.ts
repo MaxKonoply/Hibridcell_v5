@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { annuity } from '../src/models/freightEconomy.ts';
-import { chainPilotInput, chainSite, discountCashFlows, evaluateChain, pilotTerms } from '../src/models/freightChain.ts';
+import { annuity, operatingDefaults } from '../src/models/freightEconomy.ts';
+import { budgetDefaults, commercialDefaults, chainPilotInput, chainSite, discountCashFlows, evaluateChain, pilotTerms } from '../src/models/freightChain.ts';
 
 function close(value: number, expected: number) {
   assert.ok(Math.abs(value - expected) < 0.01, `${value} != ${expected}`);
@@ -105,7 +105,39 @@ test('Break-even prices and productive time reconcile and surplus contributes no
   close(result.operatorNPV, (pilotTerms.hybridRate - result.operatorMinimumRate!) * result.annualKWh * annuity);
   close(result.carrierNPV, (result.carrierMaximumRate! - pilotTerms.hybridRate) * result.annualKWh * annuity);
   close(result.carrierNPV, (result.productiveMinutes - result.minimumProductiveMinutes!) * 550_000 * annuity);
-  close(result.wiredEnergy, result.annualRouteKWh / 0.95 * pilotTerms.carrierGridRate);
-  close(result.operatorEnergy, result.annualKWh / 0.84 * pilotTerms.operatorGridRate);
+  close(result.wiredEnergy, result.annualRouteKWh / 0.95 * 9.50);
+  close(result.operatorEnergy, result.annualKWh / 0.84 * 8.50);
   assert.ok(result.annualRouteKWh < result.annualKWh);
+});
+
+
+test('Editable prices, budgets and discount switch update the same cash flows', () => {
+  const baseline = evaluateChain();
+  const higherFare = evaluateChain('new', undefined, { ...commercialDefaults, hybridRate: commercialDefaults.hybridRate + 0.5 });
+  const shiftedNPV = baseline.annualKWh * 0.5 * annuity;
+  close(higherFare.operatorNPV, baseline.operatorNPV + shiftedNPV);
+  close(higherFare.carrierNPV, baseline.carrierNPV - shiftedNPV);
+  close(higherFare.developerNPV, baseline.developerNPV);
+
+  const revisedBudget = { ...budgetDefaults, modulePrice: budgetDefaults.modulePrice + 100_000 };
+  const site = chainSite(chainPilotInput, operatingDefaults, revisedBudget);
+  const largerInvestment = evaluateChain('new', site);
+  close(largerInvestment.operatorCapex, baseline.operatorCapex + site.costs.places * 100_000);
+  close(largerInvestment.developerNPV, baseline.developerNPV + site.costs.places * 7_000);
+
+  const short = evaluateChain('new', site, { ...commercialDefaults, discount: 0, years: 5, marginPerHour: 0 });
+  assert.equal(short.operator.length, 6);
+  close(short.operatorNPV, short.operator[0].cash + short.operatorCash * 5);
+  assert.equal(short.minimumProductiveMinutes, null);
+});
+
+test('Charging assumptions feed both the energy model and the financial forecast', () => {
+  const baseline = evaluateChain();
+  const settings = { ...operatingDefaults, workDays: 220, moduleKW: 120, wirelessEfficiency: 0.9, highWeight: 3 };
+  const site = chainSite(chainPilotInput, settings);
+  const result = evaluateChain('new', site);
+  assert.notEqual(site.service.energy, baseline.annualKWh / (330 * site.service.served));
+  assert.ok(site.service.groups[0].share > 0.5);
+  close(result.annualKWh, site.service.energy * site.service.served * 220);
+  close(result.operatorEnergy, result.annualKWh / 0.9 * 8.5);
 });
