@@ -173,6 +173,7 @@ export function charging(input: TerminalInputs, config: Config, flow = input.vis
   const served = Math.min(Math.max(0, Math.floor(flow)), physical ?? flow);
   const inputKW = Math.min(config.inputKW, (config.waitPlaces + config.dockPlaces) * settings.moduleKW);
   const samples = categories.map(() => ({ count: 0, waitKWh: 0, dockKWh: 0, routeKWh: 0, covered: 0 }));
+  let chargedSamples = 0;
   let peakKW = 0;
   if (served > 0 && inputKW > 0) {
     const pattern = arrivalPattern(categories);
@@ -186,6 +187,7 @@ export function charging(input: TerminalInputs, config: Config, flow = input.vis
         sample.waitKWh += session.waitKWh;
         sample.dockKWh += session.dockKWh;
         const delivered = session.waitKWh + session.dockKWh;
+        if (delivered > epsilon) chargedSamples++;
         const { need, routeKWh: required, arrivalKWh } = categories[session.group];
         sample.routeKWh += Math.min(delivered, need);
         if (need > 0 && arrivalKWh + delivered + epsilon >= required) sample.covered++;
@@ -207,10 +209,11 @@ export function charging(input: TerminalInputs, config: Config, flow = input.vis
   const avg = (key: 'energy' | 'usefulEnergy' | 'need' | 'coverage' | 'wiredMinutes' | 'remainingMinutes' | 'savedMinutes') =>
     groups.reduce((sum, g) => sum + g.share * g[key], 0);
   const energy = avg('energy');
+  const energyPerChargingVisit = chargedSamples ? energy * totalSamples / chargedSamples : 0;
   const routeEnergy = avg('usefulEnergy');
   const coveredVisits = avg('coverage') * served;
   return {
-    groups, energy, need: avg('need'), terminalEnergyKWh: served * energy * settings.workDays,
+    groups, energy, energyPerChargingVisit, need: avg('need'), terminalEnergyKWh: served * energy * settings.workDays,
     routeEnergy, coveredVisits, stopSavingsMinutes: avg('coverage') * m.wiredStopMinutes,
     wiredMinutes: avg('wiredMinutes'), remainingMinutes: avg('remainingMinutes'), savedMinutes: avg('savedMinutes'),
     served, physical, inputKW, peakKW,

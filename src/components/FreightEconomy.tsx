@@ -88,8 +88,12 @@ export function FreightEconomy() {
       </header>
       <dl className="fe-chain-kpis">
         <div className="fe-kpi">
-          <dt className="fe-kpi-label">Средняя подзарядка<Formula label="Средняя подзарядка" lines={explain.charge}/></dt>
-          <dd><strong>{num(s.energy, 2)}</strong> кВт·ч/визит</dd>
+          <dt className="fe-kpi-label">Средняя подзарядка среди заряжавшихся тягачей<Formula label="Средняя подзарядка" lines={[
+            'Для расчёта среднее берётся только по визитам, на которых тягач получил энергию.',
+            ...explain.charge,
+          ]}/></dt>
+          <dd><strong>{num(s.energyPerChargingVisit, 2)}</strong> кВт·ч</dd>
+          <dd className="fe-chain-caption">По всем визитам — {num(s.energy, 2)} кВт·ч/визит</dd>
         </div>
         <div className="fe-kpi">
           <dt className="fe-kpi-label">Экономия времени зарядки</dt>

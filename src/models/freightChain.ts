@@ -21,7 +21,7 @@ const { placeBudget, ...siteCosts } = freight.equipment;
 const modulePrice = 235_250;
 export const budgetDefaults = {
   ...siteCosts,
-  wiredStationPrice: 2_200_000,
+  wiredStationPrice: 1_900_000,
   wiredStationInstall: 480_000,
   wiredConnectionForThree: 2_600_000,
   wiredDesign: 3_000_000,
