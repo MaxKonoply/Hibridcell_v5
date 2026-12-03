@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { freight } from '../models/freightEconomy';
-import { evaluateChain, pilotScenarios, pilotTerms, type chainSite, type ChargingAlternative } from '../models/freightChain';
+import { evaluateChain, pilotTerms, type chainSite, type ChargingAlternative } from '../models/freightChain';
 import { Chart } from './Chart';
 import { FreightFormula } from './FreightFormula';
 import { million, num, rub } from './freightFormulas';
@@ -10,16 +10,10 @@ const alternatives = [
   { id: 'new', label: 'Новая своя станция' },
   { id: 'existing', label: 'Действующая своя станция' },
 ] as const;
-const quotes = [
-  { id: 'base', label: num(pilotScenarios.base.partnerPremium / 1000) + ' тыс. ₽' },
-  { id: 'higherInstallationQuote', label: million(pilotScenarios.higherInstallationQuote.partnerPremium) },
-] as const;
-
 export function FreightChain({ site }: { site: ReturnType<typeof chainSite> }) {
   const [alternative, setAlternative] = useState<ChargingAlternative>('new');
-  const [quote, setQuote] = useState<keyof typeof pilotScenarios>('base');
   const [discounted, setDiscounted] = useState(true);
-  const x = evaluateChain(alternative, site, pilotScenarios[quote]);
+  const x = evaluateChain(alternative, site);
   const figures = [
     { label: 'HybridCell', schedule: x.developer, value: x.developerNPV, annual: x.developerCash,
       entries: [
@@ -37,9 +31,7 @@ export function FreightChain({ site }: { site: ReturnType<typeof chainSite> }) {
         `Годовой эффект = ${rub(x.wiredEnergy)} экономии на сетевой энергии + ${rub(x.wiredMaintenance)} экономии на обслуживании + ${rub(x.extraMargin)} прибыли от заказов − ${rub(x.chargingRevenue)} за зарядку HybridCell.`,
       ] },
   ];
-  const comparison = alternatives.map(({ id, label }) => ({ label, results: quotes.map(({ id: quoteId }) => ({
-    quoteId, result: evaluateChain(id, site, pilotScenarios[quoteId]),
-  })) }));
+  const comparison = alternatives.map(({ label, id }) => ({ label, id, result: evaluateChain(id, site) }));
 
   return <section className="panel content-panel fe-chain" aria-labelledby="freight-chain-title">
     <header className="fe-overview-head">
@@ -57,13 +49,6 @@ export function FreightChain({ site }: { site: ReturnType<typeof chainSite> }) {
             onClick={() => setAlternative(id)}>{label}</button>)}
         </div>
       </div>
-      <div>
-        <span id="freight-quote-label">Доплата за монтаж</span>
-        <div className="fe-chain-choice fe-presets" role="group" aria-labelledby="freight-quote-label">
-          {quotes.map(({ id, label }) => <button key={id} type="button" aria-pressed={quote === id}
-            onClick={() => setQuote(id)}>{label}</button>)}
-        </div>
-      </div>
     </div>
 
     <dl className="fe-chain-kpis" aria-live="polite">
@@ -72,6 +57,9 @@ export function FreightChain({ site }: { site: ReturnType<typeof chainSite> }) {
           <FreightFormula label={'NPV участника «' + label + '»'}>
             {entries.map(line => <p key={line}>{line}</p>)}
             <p>NPV = поток в год 0 + сумма потоков за годы 1–{freight.years}, приведённых к году 0 по ставке {num(freight.discount * 100)}%.</p>
+            {label === 'Перевозчик' && x.minimumProductiveMinutes !== null && <p>
+              Порог окупаемости перевозчика — {num(Math.ceil(x.minimumProductiveMinutes * 100) / 100, 2)} мин/визит под оплачиваемые заказы. В расчёте используется {num(x.productiveMinutes, 2)} мин/визит.
+            </p>}
             <p>{rub(schedule[0].presentValue)} + ({rub(schedule[1].presentValue)}) + … + ({rub(schedule[freight.years].presentValue)}) = {rub(value)}.</p>
           </FreightFormula>
         </dt>
@@ -80,31 +68,24 @@ export function FreightChain({ site }: { site: ReturnType<typeof chainSite> }) {
       </div>)}
     </dl>
 
-    {x.minimumProductiveMinutes !== null && <div className="fe-chain-total" aria-live="polite">
-      <span>Перевозчик в расчёте использует <strong>{num(x.productiveMinutes, 2)} мин/визит</strong> под заказы</span>
-      <span>Для NPV ≥ 0 ему нужно <strong>{num(Math.ceil(x.minimumProductiveMinutes * 100) / 100, 2)} мин/визит</strong></span>
-    </div>}
-
     <details className="fe-disclosure">
-      <summary>Сравнить все варианты<ChevronDown size={17} aria-hidden="true"/></summary>
+      <summary>Сравнить с новой и действующей станцией<ChevronDown size={17} aria-hidden="true"/></summary>
       <div className="fe-chain-schedule" tabIndex={0} role="region" aria-label="Таблица сравнения сценариев">
-        <table className="fe-charge-table" aria-label="Сравнение NPV при двух сметах и двух сценариях">
+        <table className="fe-charge-table" aria-label="Сравнение NPV для собственной зарядки">
           <thead><tr>
             <th scope="col">Собственная станция</th>
-            <th scope="col">Доплата</th>
             <th scope="col">NPV HybridCell</th>
             <th scope="col">NPV оператора</th>
             <th scope="col">NPV перевозчика</th>
           </tr></thead>
-          <tbody>{comparison.flatMap(({ label, results }) => results.map(({ quoteId, result }) =>
-            <tr key={label + quoteId}>
+          <tbody>{comparison.map(({ label, id, result }) =>
+            <tr key={id}>
               <th scope="row">{label}</th>
-              <td>{rub(result.partnerPremium)}</td>
               <td>{million(result.developerNPV)}</td>
               <td>{million(result.operatorNPV)}</td>
               <td>{million(result.carrierNPV)}</td>
             </tr>,
-          ))}</tbody>
+          )}</tbody>
         </table>
       </div>
     </details>

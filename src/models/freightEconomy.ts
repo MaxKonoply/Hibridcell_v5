@@ -31,7 +31,7 @@ export const freight = {
   optimisationStepKW: 1,
   years: 10,
   discount: 0.12,
-  limits: { visits: 300, wait: 120, dock: 120, grid: 6000 },
+  limits: { visits: 320, wait: 120, dock: 120, grid: 6000 },
 } as const;
 
 export type TerminalInputs = { visits: number; wait: number; dock: number; manualGrid: number | null };

@@ -355,19 +355,6 @@ dialog.fe-dialog[open] {
   color: var(--muted);
   margin-top: 5px;
 }
-.fe-chain-total {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px 12px;
-  padding: 8px 12px;
-  background: var(--panel-raised);
-  border-radius: 12px;
-  font-size: 12px;
-  color: var(--muted);
-}
-.fe-chain-total strong { color: var(--ink); margin-inline-start: 4px; }
 .fe-chain-filters {
   display: flex;
   flex-wrap: wrap;
@@ -378,7 +365,7 @@ dialog.fe-dialog[open] {
 .fe-chain-filters .fe-chain-choice { margin: 6px 0 0; }
 .fe-overview .fe-chain-kpis { margin-bottom: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .fe-overview .fe-kpi dd { color: var(--ink); }
-.fe .fe-chain-schedule .fe-charge-table[aria-label^="Сравнение"] { min-width: 33rem; }
+.fe .fe-chain-schedule .fe-charge-table[aria-label^="Сравнение"] { min-width: 27rem; }
 @media (max-width: 600px) {
   .fe-chain-kpis, .fe-overview .fe-chain-kpis { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .fe-chain-kpis .fe-kpi {

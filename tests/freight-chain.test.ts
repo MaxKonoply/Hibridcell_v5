@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { annuity } from '../src/models/freightEconomy.ts';
-import { chainPilotInput, chainSite, discountCashFlows, evaluateChain, pilotScenarios, pilotTerms } from '../src/models/freightChain.ts';
+import { chainPilotInput, chainSite, discountCashFlows, evaluateChain, pilotTerms } from '../src/models/freightChain.ts';
 
 function close(value: number, expected: number) {
   assert.ok(Math.abs(value - expected) < 0.01, `${value} != ${expected}`);
@@ -22,37 +22,38 @@ test('Target pilot tracks all three NPVs and splits the installed receivers even
   assert.equal(result.operatorCapex, 20_800_000);
   assert.equal(result.equipmentSales, result.moduleSales + result.receiverEquipment);
   assert.equal(result.equipmentMargin, 434_805);
-  close(result.developerNPV, 8_612_474.53);
+  close(result.developerNPV, 6_941_070.75);
   close(result.operatorNPV, 4_636_377.44);
-  close(result.carrierNPV, 20_014_078.08);
+  close(result.carrierNPV, 21_685_481.86);
   close(result.totalNPV, 33_262_930.05);
 });
 
-test('Automatic power grows with visits and includes the cost of expanding the connection', () => {
-  const pilot = chainSite(chainPilotInput);
-  const larger = chainSite({ ...chainPilotInput, visits: 150 });
+test('Automatic power waits twenty visits before adding each 300 kW block', () => {
+  for (const [threshold, blocks] of [[70, 2], [120, 3], [170, 4], [220, 5], [270, 6], [320, 7]]) {
+    const below = chainSite({ ...chainPilotInput, visits: threshold - 1 });
+    const at = chainSite({ ...chainPilotInput, visits: threshold });
+    assert.equal(below.costs.blocks, blocks - 1);
+    assert.equal(at.costs.blocks, blocks);
+    assert.equal(at.config.availableKW, threshold * 6);
+  }
+  assert.equal(chainSite({ ...chainPilotInput, visits: 103 }).config.availableKW, 600);
   assert.equal(chainSite({ ...chainPilotInput, visits: 50 }).config.availableKW, 300);
-  assert.equal(larger.config.availableKW, 900);
-  close(larger.service.energy, pilot.service.energy);
-  close(larger.service.terminalEnergyKWh, pilot.service.terminalEnergyKWh * 1.5);
-  assert.equal(larger.costs.blocks, pilot.costs.blocks + 1);
-  assert.equal(larger.costs.connection, pilot.costs.connection + 2_000_000);
-  assert.ok(evaluateChain('new', larger).operatorNPV > evaluateChain().operatorNPV);
-  assert.equal(chainSite({ ...chainPilotInput, manualGrid: 750 }).config.availableKW, 750);
   assert.equal(chainSite({ ...chainPilotInput, visits: 150, manualGrid: 600 }).config.availableKW, 600);
+  assert.equal(chainSite({ ...chainPilotInput, visits: 103, manualGrid: 750 }).config.availableKW, 750);
 });
 
-test('All four pilot cases have positive NPVs, with a higher quote charged only to the operator', () => {
-  for (const alternative of ['new', 'existing'] as const) {
-    const base = evaluateChain(alternative);
-    const high = evaluateChain(alternative, undefined, pilotScenarios.higherInstallationQuote);
-    for (const result of [base, high]) {
-      assert.ok(result.developerNPV > 0 && result.operatorNPV > 0 && result.carrierNPV > 0);
-    }
-    close(high.operatorNPV, base.operatorNPV - 2_500_000);
-    close(high.carrierNPV, base.carrierNPV);
-    close(high.developerNPV, base.developerNPV);
-  }
+test('Installation surcharge has a floor and rises only with additional modules', () => {
+  const small = evaluateChain('new', chainSite({ ...chainPilotInput, visits: 50 }));
+  const base = evaluateChain();
+  const larger = evaluateChain('existing', chainSite({ ...chainPilotInput, visits: 120 }));
+  const largerAgain = evaluateChain('existing', chainSite({ ...chainPilotInput, visits: 150 }));
+  assert.equal(small.partnerPremium, 500_000);
+  assert.equal(base.partnerPremium, 500_000);
+  assert.equal(larger.partnerPremium, 650_000);
+  assert.equal(largerAgain.partnerPremium, 800_000);
+  close(larger.developerNPV, 8_935_463.36);
+  close(larger.operatorNPV, 3_395_626.16);
+  close(larger.carrierNPV, 4_027_406.59);
 });
 
 test('An existing station offers no avoided investment or maintenance', () => {
@@ -60,7 +61,7 @@ test('An existing station offers no avoided investment or maintenance', () => {
   assert.equal(existing.wiredCapex, 0);
   assert.equal(existing.wiredMaintenance, 0);
   assert.equal(existing.carrier[0].cash, -3_000_000);
-  close(existing.carrierNPV, 2_231_477.72);
+  close(existing.carrierNPV, 3_902_881.49);
 });
 
 test('Year zero includes launch payroll, and each year includes only recurring support', () => {
@@ -69,9 +70,9 @@ test('Year zero includes launch payroll, and each year includes only recurring s
   assert.equal(result.launchPayroll, 2_400_000);
   assert.equal(result.developer[0].cash, -1_965_195);
   assert.equal(result.developer.length, 11);
-  close(result.royalties, 1_972_080);
-  close(result.developer[10].cash, 1_872_080);
-  close(result.developerNPV, -1_965_195 + 1_872_080 * tenYears);
+  close(result.royalties, 1_676_268);
+  close(result.developer[10].cash, 1_576_268);
+  close(result.developerNPV, -1_965_195 + 1_576_268 * tenYears);
   close(result.operatorNPV, -20_800_000 + result.operatorCash * tenYears);
   close(result.carrierNPV, 12_240_000 + result.carrierCash * tenYears);
   close(result.operator[1].presentValue, result.operatorCash / 1.12);

@@ -3,7 +3,7 @@ import {ArrowUpRight,X} from 'lucide-react';
 import {sources} from '../data';
 import {DiagnosticComparison} from './Study';
 import {DEFAULT_DIAGNOSTIC} from '../models/diagnostics';
-import {chainPilotInput,chainSite,evaluateChain,pilotScenarios,pilotTerms} from '../models/freightChain';
+import {chainPilotInput,chainSite,evaluateChain,pilotTerms} from '../models/freightChain';
 import {freight} from '../models/freightEconomy';
 import {num,rub} from './freightFormulas';
 import './methodTypography.css';
@@ -18,7 +18,7 @@ const topics=[
 ] as const;
 
 const freightPilot = chainSite(chainPilotInput);
-const freightStress = evaluateChain('existing', freightPilot, pilotScenarios.higherInstallationQuote);
+const freightForecast = evaluateChain('existing', freightPilot);
 
 function Equation({children,label}:{children:ReactNode;label:string}){
  return <div className="equation" role="math" aria-label={label}><span aria-hidden="true">{children}</span></div>;
@@ -343,14 +343,15 @@ export function Methods({close,initialTopic='power'}:{close:()=>void;initialTopi
      <p>Прибытия в модели распределены равномерно. Заряд при въезде — 55%, 35% и 15% для 20%, 60% и 20% визитов соответственно. Для {freight.nextKm} км при расходе {num(freight.consumptionKWhKm,1)} кВт·ч/км и резерве {num(freight.reserveSOC * 100)}% батареи требуется {num(freightPilot.service.groups[1].routeKWh)} кВт·ч. Если энергии хватает, тягач пропускает зарядку. Остальные делят мощность поровну до {freight.moduleKW} кВт на модуль и заряжаются в пределах стоянки и свободной ёмкости батареи.</p>
      <p>По каждому визиту экономия времени определяется энергией, которая заменяет проводную зарядку до следующего участка. Её делят на полезную мощность провода. Избыток сверх потребности этого участка оплачивается по тарифу HybridCell. Экономия покупки энергии по проводу на этот избыток в финансовой модели не начисляется.</p>
      <p>При базовом потоке сокращение времени проводной зарядки — {num(freightPilot.service.savedMinutes,2)} мин/визит. Если у всех {num(freightPilot.service.coveredVisits)} тягачей, которым хватило подзарядки, исчезнет отдельный {freight.wiredStopMinutes}-минутный заезд, экономия достигнет {num(freightPilot.service.savedMinutes + freightPilot.service.stopSavingsMinutes,2)} мин/визит. Этот дополнительный эффект в NPV не включён.</p>
-     <p>Целевой расчёт предполагает, что перевозчик займёт заказами {num(pilotTerms.productiveShare * 100,1)}% сэкономленного времени при прибыли {rub(pilotTerms.marginPerHour)}/ч. В базовом потоке это {num(freightStress.productiveMinutes,2)} мин/визит. При действующей станции нужно не менее {num(Math.ceil(freightStress.minimumProductiveMinutes! * 100) / 100,2)} мин/визит. Время и загрузка заказами требуют подтверждения по полным сменам.</p>
+     <p>Целевой расчёт предполагает, что перевозчик займёт заказами {num(pilotTerms.productiveShare * 100,1)}% сэкономленного времени при прибыли {rub(pilotTerms.marginPerHour)}/ч. В базовом потоке это {num(freightForecast.productiveMinutes,2)} мин/визит. Время и загрузка заказами требуют подтверждения по полным сменам.</p>
     </details>
 
     <details><summary>Смета и тарифы пилота</summary>
      <p>Перевозчик платит {num(pilotTerms.hybridRate,2)} ₽/кВт·ч на батарее. Оператор перечисляет HybridCell {num(pilotTerms.royalty,2)} ₽ за тот же кВт·ч. Цена из сети — {num(pilotTerms.gridRate,2)} ₽/кВт·ч. КПД от сети до батареи — {num(freight.wirelessEfficiency * 100)}% у HybridCell и {num(freight.wiredEfficiency * 100)}% у провода.</p>
-     <p>При действующей станции и доплате за монтаж {rub(pilotScenarios.higherInstallationQuote.partnerPremium)} минимальный тариф оператора составляет около {num(freightStress.operatorMinimumRate!,2)} ₽/кВт·ч. При целевой загрузке времени расчётный предел перевозчика — около {num(freightStress.carrierMaximumRate!,2)} ₽/кВт·ч.</p>
-     <p>Новая собственная станция оценена в {rub(pilotTerms.wiredCapex)}, её обслуживание — {rub(pilotTerms.wiredMaintenance)}/год. Для площадки HybridCell базовая смета составляет {rub(freightPilot.costs.capex)}. Шкафы и инверторы — {rub(freightPilot.costs.cabinets + freightPilot.costs.inverters)}, подключение — {rub(freightPilot.costs.connection)}, проектирование, испытания и резерв — {rub(freightPilot.costs.design)}. Из бюджета на места выделены дорожные модули по {rub(pilotTerms.modulePrice)}. Остаток этой статьи и чистая доплата {rub(pilotScenarios.base.partnerPremium)} или {rub(pilotScenarios.higherInstallationQuote.partnerPremium)} относятся к работам монтажного партнёра у оператора.</p>
+     <p>При базовом потоке и действующей станции минимальный тариф оператора составляет около {num(freightForecast.operatorMinimumRate!,2)} ₽/кВт·ч. При целевой загрузке времени расчётный предел перевозчика — около {num(freightForecast.carrierMaximumRate!,2)} ₽/кВт·ч.</p>
+     <p>Новая собственная станция оценена в {rub(pilotTerms.wiredCapex)}, её обслуживание — {rub(pilotTerms.wiredMaintenance)}/год. Для площадки HybridCell базовая смета составляет {rub(freightPilot.costs.capex)}. Шкафы и инверторы — {rub(freightPilot.costs.cabinets + freightPilot.costs.inverters)}, подключение — {rub(freightPilot.costs.connection)}, проектирование, испытания и резерв — {rub(freightPilot.costs.design)}. Из бюджета на места выделены дорожные модули по {rub(pilotTerms.modulePrice)}. Остаток этой статьи и чистая доплата относятся к работам монтажного партнёра у оператора. Доплата составляет {rub(pilotTerms.installationBase)} за первые {pilotTerms.installationIncludedModules} модулей и увеличивается на {rub(pilotTerms.installationExtraModule)} за каждый следующий.</p>
      <p>Бортовой приёмник стоит {rub(pilotTerms.receiverPrice)}, его установка — {rub(pilotTerms.receiverInstall)}. Затраты поровну делят оператор и перевозчик. Маржа {pilotTerms.equipmentMarginPercent}% применяется к дорожным модулям и приёмникам. ФОТ {rub(pilotTerms.payrollMonthly)}/мес. учтён за {pilotTerms.developmentMonths} месяца разработки и {pilotTerms.deploymentMonths} месяц внедрения в год 0. После запуска поддержка стоит {rub(pilotTerms.developerSupportAnnual)}/год.</p>
+     <p>Силовой комплект на {freight.equipment.blockKW} кВт рассчитан на 50 визитов в сутки при базовой подзарядке. В автоматическом режиме очередной комплект добавляется при превышении номинального потока на 20 визитов. Второй комплект доступен с 70, третий — со 120, четвёртый — со 170 визитов. Расчётная мощность зависит от загрузки в пределах установленного оборудования.</p>
      <p>Цены оборудования и монтажа требуют коммерческих предложений. Для пилота также нужно подтвердить доступную мощность, энергию на счётчике и батареях, количество исключённых заездов и время, фактически занятое заказами.</p>
     </details>
     <h3>Экономика диагностики</h3>

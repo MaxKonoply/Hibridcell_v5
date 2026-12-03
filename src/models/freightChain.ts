@@ -2,10 +2,14 @@ import { annuity, charging, estimate, freight, initialInputs, sizing, type Termi
 
 export const chainPilotInput = initialInputs;
 const pilotGridKW = 600;
+const visitsPerPowerBlock = 50;
+const expansionDelayVisits = 20;
 
 export function chainSite(input: TerminalInputs) {
   const scaledGridKW = pilotGridKW * input.visits / chainPilotInput.visits;
-  const config = sizing(input, scaledGridKW);
+  const powerBlocks = Math.max(1, 1 + Math.floor((input.visits - expansionDelayVisits) / visitsPerPowerBlock));
+  const installedGridKW = powerBlocks * freight.equipment.blockKW;
+  const config = sizing(input, Math.min(scaledGridKW, installedGridKW));
   return { config, costs: estimate(config), service: charging(input, config) };
 }
 
@@ -15,7 +19,7 @@ export type ChargingAlternative = 'new' | 'existing';
 
 export const pilotTerms = {
   gridRate: 8.89,
-  hybridRate: 14.45,
+  hybridRate: 14.30,
   visitsPerTruck: 5,
   wiredCapex: 15_240_000,
   wiredMaintenance: 450_000,
@@ -26,19 +30,15 @@ export const pilotTerms = {
   receiverInstall: 60_000,
   operatorReceiverShare: 0.5,
   equipmentMarginPercent: 7,
-  royalty: 1,
+  royalty: 0.85,
+  installationBase: 500_000,
+  installationIncludedModules: 6,
+  installationExtraModule: 75_000,
   payrollMonthly: 600_000,
   developmentMonths: 3,
   deploymentMonths: 1,
   developerSupportAnnual: 100_000,
 } as const;
-
-export const pilotScenarios = {
-  base: { partnerPremium: 500_000 },
-  higherInstallationQuote: { partnerPremium: 3_000_000 },
-} as const;
-
-type PilotScenario = (typeof pilotScenarios)[keyof typeof pilotScenarios];
 
 export function discountCashFlows(cashFlows: readonly number[], discount: number) {
   let cumulative = 0;
@@ -50,7 +50,7 @@ export function discountCashFlows(cashFlows: readonly number[], discount: number
   });
 }
 
-export function evaluateChain(alternative: ChargingAlternative = 'new', site = pilot, scenario: PilotScenario = pilotScenarios.base) {
+export function evaluateChain(alternative: ChargingAlternative = 'new', site = pilot) {
   const { service, costs } = site;
   const terms = pilotTerms;
   const annualKWh = service.terminalEnergyKWh;
@@ -77,7 +77,8 @@ export function evaluateChain(alternative: ChargingAlternative = 'new', site = p
   const royalties = annualKWh * terms.royalty;
 
   const moduleSales = costs.places * terms.modulePrice;
-  const partnerPremium = costs.places ? scenario.partnerPremium : 0;
+  const extraModules = Math.max(0, costs.places - terms.installationIncludedModules);
+  const partnerPremium = costs.places > 0 ? terms.installationBase + extraModules * terms.installationExtraModule : 0;
   const partnerWorks = costs.placesBudget - moduleSales + partnerPremium;
   const operatorCapex = costs.capex + partnerPremium + operatorReceivers;
   const equipmentSales = moduleSales + receiverEquipment;
