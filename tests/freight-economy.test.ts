@@ -17,9 +17,9 @@ function assertFinite(value: unknown): void {
 
 test('Terminal sizing recomputes intermediate and standard flows without module caps', () => {
   for (const [visits, wait, dock, required, physical] of [
-    [0, 0, 0, 0, 0], [50, 1, 3, 300, 61], [100, 1, 5, 600, 102],
-    [150, 2, 8, 900, 164], [200, 2, 10, 1200, 205], [300, 3, 15, 1800, 308],
-    [101, 1, 5, 600, 102],
+    [0, 0, 0, 0, 0], [50, 1, 3, 450, 61], [100, 1, 5, 750, 102],
+    [150, 2, 8, 1050, 164], [200, 2, 10, 1350, 205], [300, 3, 15, 1950, 308],
+    [101, 1, 5, 750, 102],
   ]) {
     const input = { ...testInputs, visits };
     const config = sizing(input);
@@ -52,7 +52,7 @@ test('Zero or limited grid changes energy but keeps physical capacity and honors
   assert.equal(limited.physical, 102);
   close(limited.dailyBatteryBudget, 4032);
   assert.equal(limited.peakKW, 300);
-  close(limited.energy, 30.7944);
+  close(limited.energy, 31.3992);
   assert.equal(sizing({ ...limitedGrid, visits: 200 }).availableKW, 300);
   assert.equal(sizing(manualLarge).inputKW, (baseConfig.waitPlaces + baseConfig.dockPlaces) * m.moduleKW);
 });
@@ -82,7 +82,7 @@ test('Charging respects free battery capacity, reserve, energy need and both dwe
   const waitResult = charging(zeroWait, sizing(zeroWait));
   assert.equal(sizing(zeroWait).waitPlaces, 0);
   assert.ok(waitResult.groups.every(g => g.wait === 0));
-  close(waitResult.energy, 48.51);
+  close(waitResult.energy, 51.45);
   const zeroDwell = { ...testInputs, wait: 0, dock: 0 };
   assert.equal(charging(zeroDwell, sizing(zeroDwell)).energy, 0);
   assert.equal(physicalCapacity(zeroDwell, sizing(zeroDwell)), null);
@@ -92,7 +92,7 @@ test('Fixed configuration stops service at the physical ceiling independently of
   const config = sizing(testInputs);
   const atCeiling = charging(testInputs, config, 102);
   assert.equal(atCeiling.served, 102);
-  close(atCeiling.dailyBatteryBudget, 8064);
+  close(atCeiling.dailyBatteryBudget, 10080);
   assert.deepEqual(charging(testInputs, config, 300), atCeiling);
   const constrained = charging(testInputs, { ...config, inputKW: 300 }, 300);
   assert.equal(constrained.served, 102);
@@ -103,11 +103,11 @@ test('Fixed configuration stops service at the physical ceiling independently of
 test('Automatic configuration preserves the equipment estimate and energy per year', () => {
   const config = sizing(testInputs);
   const costs = estimate(config);
-  assert.equal(costs.blocks, 2);
-  assert.equal(costs.inverters, 2_400_000);
-  assert.equal(costs.capex, 14_300_000);
+  assert.equal(costs.blocks, 3);
+  assert.equal(costs.inverters, 3_600_000);
+  assert.equal(costs.capex, 17_800_000);
   assert.equal(costs.maintenance, 900_000);
-  close(charging(testInputs, config).terminalEnergyKWh, 1_920_996);
+  close(charging(testInputs, config).terminalEnergyKWh, 2_037_420);
 });
 
 test('Demand, installed modules, grid, and numeric bounds hold across varied dwell lengths and non-round flows', () => {
@@ -139,14 +139,14 @@ test('Demand, installed modules, grid, and numeric bounds hold across varied dwe
 test('A 600 kW pilot shares power equally and counts covered routes and usable energy per visit', () => {
   const input = { ...testInputs, manualGrid: 600 };
   const pilot = charging(input, sizing(input));
-  close(pilot.energy, 58.212);
+  close(pilot.energy, 59.724);
   close(pilot.dailyBatteryBudget, 8064);
-  close(pilot.coveredVisits, 33);
-  close(pilot.groups[1].energy, 88.2);
-  close(pilot.groups[2].energy, 88.2);
+  close(pilot.coveredVisits, 35);
+  close(pilot.groups[1].energy, 85.32);
+  close(pilot.groups[2].energy, 85.32);
   close(pilot.groups[1].usefulEnergy, 69);
-  close(pilot.savedMinutes, 21.842526316);
-  close(pilot.stopSavingsMinutes, 2.64);
+  close(pilot.savedMinutes, 22.741894737);
+  close(pilot.stopSavingsMinutes, 2.8);
 });
 
 test('Both dwell windows can add charge without cutting off the last sessions at the arrival window', () => {
@@ -156,9 +156,9 @@ test('Both dwell windows can add charge without cutting off the last sessions at
   const short = charging(briefWait, sizing(briefWait));
   const base = charging(pilot, sizing(pilot));
   const long = charging(longerDock, sizing(longerDock));
-  close(short.energy, 49.896);
-  close(base.energy, 58.212);
-  close(long.energy, 60.6144);
+  close(short.energy, 52.92);
+  close(base.energy, 59.724);
+  close(long.energy, 61.824);
   assert.ok(base.groups[1].wait > short.groups[1].wait);
   assert.ok(long.groups[1].dock > base.groups[1].dock);
   assert.ok(short.savedMinutes < base.savedMinutes && base.savedMinutes < long.savedMinutes);

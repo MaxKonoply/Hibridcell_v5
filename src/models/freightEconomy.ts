@@ -1,4 +1,4 @@
-export const arrivalDefaults = { highShare: 34, mediumShare: 33, lowShare: 33 };
+export const arrivalDefaults = { highShare: 30, mediumShare: 35, lowShare: 35 };
 export type ArrivalShares = typeof arrivalDefaults;
 
 export const operatingDefaults = {

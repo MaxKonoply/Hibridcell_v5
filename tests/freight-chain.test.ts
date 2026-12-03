@@ -14,11 +14,11 @@ test('Target pilot tracks all three NPVs and splits the installed receivers even
   assert.equal(chainPilotInput.wait, 5);
   assert.equal(config.availableKW, 600);
   const { service } = chainSite(chainPilotInput);
-  assert.deepEqual(service.groups.map(group => group.share), [0.34, 0.33, 0.33]);
-  close(service.energyPerChargingVisit, 84);
-  close(service.energy, 55.44);
-  close(result.annualKWh, 1_829_520);
-  close(result.annualRouteKWh, 1_666_170);
+  assert.deepEqual(service.groups.map(group => group.share), [0.30, 0.35, 0.35]);
+  close(service.energyPerChargingVisit, 82.08);
+  close(service.energy, 57.456);
+  close(result.annualKWh, 1_896_048);
+  close(result.annualRouteKWh, 1_744_974);
   assert.equal(result.trucks, 20);
   assert.equal(costs.cabinets, 3_600_000);
   assert.equal(costs.inverters, 2_400_000);
@@ -30,10 +30,10 @@ test('Target pilot tracks all three NPVs and splits the installed receivers even
   assert.equal(result.operatorCapex, 17_400_000);
   assert.equal(result.equipmentSales, result.moduleSales + result.receiverEquipment);
   assert.equal(result.equipmentMargin, 392_805);
-  close(result.developerNPV, 7_764_978.73);
-  close(result.operatorNPV, 8_329_488.41);
-  close(result.carrierNPV, 22_180_384.99);
-  close(result.totalNPV, 38_274_852.13);
+  close(result.developerNPV, 8_140_876.77);
+  close(result.operatorNPV, 9_450_022.56);
+  close(result.carrierNPV, 24_223_109.76);
+  close(result.totalNPV, 41_814_009.09);
 });
 
 test('Automatic power adds a 300 kW block as soon as it exceeds installed capacity', () => {
@@ -44,7 +44,7 @@ test('Automatic power adds a 300 kW block as soon as it exceeds installed capaci
     assert.equal(at.costs.blocks, blocks);
     assert.equal(at.config.availableKW, threshold * 6);
   }
-  assert.equal(chainSite({ ...chainPilotInput, visits: 103 }).config.availableKW, 618);
+  assert.equal(chainSite({ ...chainPilotInput, visits: 103 }).config.availableKW, 750);
   assert.equal(chainSite({ ...chainPilotInput, visits: 50 }).config.availableKW, 300);
   assert.equal(chainSite({ ...chainPilotInput, visits: 150, manualGrid: 600 }).config.availableKW, 600);
   assert.equal(chainSite({ ...chainPilotInput, visits: 103, manualGrid: 750 }).config.availableKW, 750);
@@ -64,9 +64,9 @@ test('Installation surcharge has a floor and rises only with additional modules'
   assert.equal(base.partnerPremium, 500_000);
   assert.equal(larger.partnerPremium, 575_000);
   assert.equal(largerAgain.partnerPremium, 800_000);
-  close(larger.developerNPV, 9_876_360.60);
-  close(larger.operatorNPV, 8_906_514.93);
-  close(larger.carrierNPV, 8_017_942.07);
+  close(larger.developerNPV, 10_481_974.11);
+  close(larger.operatorNPV, 10_711_819.95);
+  close(larger.carrierNPV, 10_007_286.40);
 });
 
 test('An existing station offers no avoided investment or maintenance', () => {
@@ -74,7 +74,7 @@ test('An existing station offers no avoided investment or maintenance', () => {
   assert.equal(existing.wiredCapex, 0);
   assert.equal(existing.wiredMaintenance, 0);
   assert.equal(existing.carrier[0].cash, -2_600_000);
-  close(existing.carrierNPV, 6_897_784.63);
+  close(existing.carrierNPV, 8_940_509.40);
 });
 
 test('Year zero includes launch payroll, and each year includes only recurring support', () => {
@@ -83,9 +83,9 @@ test('Year zero includes launch payroll, and each year includes only recurring s
   assert.equal(result.launchPayroll, 2_400_000);
   assert.equal(result.developer[0].cash, -2_007_195);
   assert.equal(result.developer.length, 11);
-  close(result.royalties, 1_829_520);
-  close(result.developer[10].cash, 1_729_520);
-  close(result.developerNPV, -2_007_195 + 1_729_520 * tenYears);
+  close(result.royalties, 1_896_048);
+  close(result.developer[10].cash, 1_796_048);
+  close(result.developerNPV, -2_007_195 + 1_796_048 * tenYears);
   close(result.operatorNPV, -17_400_000 + result.operatorCash * tenYears);
   close(result.carrierNPV, 10_140_000 + result.carrierCash * tenYears);
   close(result.operator[1].presentValue, result.operatorCash / 1.12);
@@ -98,7 +98,7 @@ test('Changing the terminal flow updates the park and NPV, including zero energy
   const idle = evaluateChain('new', chainSite({ ...chainPilotInput, visits: 0 }));
   const noGrid = evaluateChain('new', chainSite({ ...chainPilotInput, manualGrid: 0 }));
   assert.equal(small.trucks, 10);
-  close(small.annualKWh, 905_520);
+  close(small.annualKWh, 933_979.2);
   assert.equal(idle.wiredCapex, 0);
   assert.equal(idle.operatorReceivers + idle.carrierReceivers + idle.partnerPremium, 0);
   close(idle.totalNPV, -2_400_000 - 100_000 * annuity);
