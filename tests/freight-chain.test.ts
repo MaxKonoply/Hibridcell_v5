@@ -28,10 +28,18 @@ test('Target pilot tracks all three NPVs and splits the installed receivers even
   close(result.totalNPV, 33_262_930.05);
 });
 
-test('Automatic power follows the calculated requirement up to the pilot limit', () => {
-  assert.equal(chainSite({ ...chainPilotInput, visits: 50 }).config.availableKW, 450);
-  assert.equal(chainSite({ ...chainPilotInput, visits: 150 }).config.availableKW, 600);
+test('Automatic power grows with visits and includes the cost of expanding the connection', () => {
+  const pilot = chainSite(chainPilotInput);
+  const larger = chainSite({ ...chainPilotInput, visits: 150 });
+  assert.equal(chainSite({ ...chainPilotInput, visits: 50 }).config.availableKW, 300);
+  assert.equal(larger.config.availableKW, 900);
+  close(larger.service.energy, pilot.service.energy);
+  close(larger.service.terminalEnergyKWh, pilot.service.terminalEnergyKWh * 1.5);
+  assert.equal(larger.costs.blocks, pilot.costs.blocks + 1);
+  assert.equal(larger.costs.connection, pilot.costs.connection + 2_000_000);
+  assert.ok(evaluateChain('new', larger).operatorNPV > evaluateChain().operatorNPV);
   assert.equal(chainSite({ ...chainPilotInput, manualGrid: 750 }).config.availableKW, 750);
+  assert.equal(chainSite({ ...chainPilotInput, visits: 150, manualGrid: 600 }).config.availableKW, 600);
 });
 
 test('All four pilot cases have positive NPVs, with a higher quote charged only to the operator', () => {
@@ -76,7 +84,7 @@ test('Changing the terminal flow updates the park and NPV, including zero energy
   const idle = evaluateChain('new', chainSite({ ...chainPilotInput, visits: 0 }));
   const noGrid = evaluateChain('new', chainSite({ ...chainPilotInput, manualGrid: 0 }));
   assert.equal(small.trucks, 10);
-  close(small.annualKWh, 1_150_380);
+  close(small.annualKWh, 969_606);
   assert.equal(idle.wiredCapex, 0);
   assert.equal(idle.operatorReceivers + idle.carrierReceivers + idle.partnerPremium, 0);
   close(idle.totalNPV, -2_400_000 - 100_000 * annuity);

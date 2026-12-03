@@ -21,7 +21,7 @@ export function formulas(
     ],
     available: [
       input.manualGrid === null
-        ? `Автоматический режим = минимум из расчётной потребности (${num(config.requiredKW)} кВт) и лимита площадки (${num(config.automaticLimitKW)} кВт): ${num(config.availableKW)} кВт.`
+        ? `Автоматический режим = минимум из мощности для зарядки всю стоянку (${num(config.requiredKW)} кВт) и мощности подключения для выбранного потока (${num(config.automaticLimitKW)} кВт): ${num(config.availableKW)} кВт.`
         : `Ручной режим = введённый лимит ${num(config.availableKW)} кВт.`,
       'Лимит сети в Селятино требует подтверждения. Подключение в смете дополнительно ограничено суммарной входной мощностью установленных модулей.',
     ],
