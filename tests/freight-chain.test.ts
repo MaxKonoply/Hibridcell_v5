@@ -30,8 +30,8 @@ test('Target pilot tracks all three NPVs and splits the installed receivers even
   assert.equal(result.operatorCapex, 17_400_000);
   assert.equal(result.equipmentSales, result.moduleSales + result.receiverEquipment);
   assert.equal(result.equipmentMargin, 392_805);
-  close(result.developerNPV, 6_214_399.33);
-  close(result.operatorNPV, 9_880_067.81);
+  close(result.developerNPV, 7_764_978.73);
+  close(result.operatorNPV, 8_329_488.41);
   close(result.carrierNPV, 22_180_384.99);
   close(result.totalNPV, 38_274_852.13);
 });
@@ -64,8 +64,8 @@ test('Installation surcharge has a floor and rises only with additional modules'
   assert.equal(base.partnerPremium, 500_000);
   assert.equal(larger.partnerPremium, 575_000);
   assert.equal(largerAgain.partnerPremium, 800_000);
-  close(larger.developerNPV, 8_020_364.04);
-  close(larger.operatorNPV, 10_762_511.49);
+  close(larger.developerNPV, 9_876_360.60);
+  close(larger.operatorNPV, 8_906_514.93);
   close(larger.carrierNPV, 8_017_942.07);
 });
 
@@ -83,9 +83,9 @@ test('Year zero includes launch payroll, and each year includes only recurring s
   assert.equal(result.launchPayroll, 2_400_000);
   assert.equal(result.developer[0].cash, -2_007_195);
   assert.equal(result.developer.length, 11);
-  close(result.royalties, 1_555_092);
-  close(result.developer[10].cash, 1_455_092);
-  close(result.developerNPV, -2_007_195 + 1_455_092 * tenYears);
+  close(result.royalties, 1_829_520);
+  close(result.developer[10].cash, 1_729_520);
+  close(result.developerNPV, -2_007_195 + 1_729_520 * tenYears);
   close(result.operatorNPV, -17_400_000 + result.operatorCash * tenYears);
   close(result.carrierNPV, 10_140_000 + result.carrierCash * tenYears);
   close(result.operator[1].presentValue, result.operatorCash / 1.12);

@@ -10,7 +10,7 @@ export const commercialDefaults = {
   productiveShare: 0.925,
   operatorReceiverShare: 0.5,
   equipmentMarginPercent: 7,
-  royalty: 0.85,
+  royalty: 1,
   wiredChargingHours: 18,
   years: freight.years,
   discount: freight.discount,
