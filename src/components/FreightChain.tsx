@@ -6,8 +6,8 @@ import { FreightFormula } from './FreightFormula';
 import { million, num, rub } from './freightFormulas';
 
 const alternatives = [
-  { id: 'new', label: 'Новая своя станция' },
   { id: 'existing', label: 'Действующая своя станция' },
+  { id: 'new', label: 'Новая своя станция' },
 ] as const;
 export function FreightChain({ site, terms, result: x, alternative, onAlternativeChange }: {
   site: ReturnType<typeof chainSite>;

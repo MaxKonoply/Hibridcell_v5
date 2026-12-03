@@ -37,7 +37,7 @@ export function FreightEconomy() {
   const [arrivalShares, setArrivalShares] = useState(arrivalDefaults);
   const [budget, setBudget] = useState(budgetDefaults);
   const [terms, setTerms] = useState(commercialDefaults);
-  const [alternative, setAlternative] = useState<ChargingAlternative>('new');
+  const [alternative, setAlternative] = useState<ChargingAlternative>('existing');
   const site = useMemo(() => chainSite(input, m, budget), [input, m, budget]);
   const { config, service: s } = site;
   const finance = evaluateChain(alternative, site, terms);
