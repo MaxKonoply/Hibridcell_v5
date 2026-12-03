@@ -4,6 +4,8 @@ import {
   charging, demandFor, estimate, freight as m, initialInputs, physicalCapacity, sharedInputKW, sizing,
 } from '../src/models/freightEconomy.ts';
 
+const testInputs = { ...initialInputs, wait: 7 };
+
 function close(actual: number, expected: number, tolerance = 1e-6) {
   assert.ok(Math.abs(actual - expected) < tolerance, `${actual} ≠ ${expected}`);
 }
@@ -19,7 +21,7 @@ test('Terminal sizing recomputes intermediate and standard flows without module 
     [150, 2, 8, 900, 164], [200, 2, 10, 1200, 205], [300, 3, 15, 1800, 308],
     [101, 1, 5, 600, 102],
   ]) {
-    const input = { ...initialInputs, visits };
+    const input = { ...testInputs, visits };
     const config = sizing(input);
     assert.deepEqual([config.waitPlaces, config.dockPlaces, config.requiredKW], [wait, dock, required]);
     assert.equal(config.availableKW, required);
@@ -31,16 +33,16 @@ test('Terminal sizing recomputes intermediate and standard flows without module 
 });
 
 test('Zero visits require no hardware or maintenance', () => {
-  const config = sizing({ ...initialInputs, visits: 0 });
+  const config = sizing({ ...testInputs, visits: 0 });
   const costs = estimate(config);
   assert.equal(costs.capex + costs.maintenance, 0);
 });
 
 test('Zero or limited grid changes energy but keeps physical capacity and honors the network ceiling', () => {
-  const zeroGrid = { ...initialInputs, manualGrid: 0 };
-  const limitedGrid = { ...initialInputs, manualGrid: 300 };
-  const manualLarge = { ...initialInputs, manualGrid: 6000 };
-  const baseConfig = sizing(initialInputs);
+  const zeroGrid = { ...testInputs, manualGrid: 0 };
+  const limitedGrid = { ...testInputs, manualGrid: 300 };
+  const manualLarge = { ...testInputs, manualGrid: 6000 };
+  const baseConfig = sizing(testInputs);
   const zero = charging(zeroGrid, sizing(zeroGrid));
   const limited = charging(limitedGrid, sizing(limitedGrid));
   assert.equal(zero.peakKW, 0);
@@ -61,13 +63,13 @@ test('Grid power is shared equally, released to active trucks, and capped at eac
   assert.equal(sharedInputKW(300, 4), 75);
   assert.equal(sharedInputKW(300, 1), 150);
   assert.equal(sharedInputKW(300, 0), 0);
-  const input = { ...initialInputs, manualGrid: 300 };
+  const input = { ...testInputs, manualGrid: 300 };
   const s = charging(input, sizing(input));
   assert.ok(s.energy > 2 / 3 * (300 / 6) * m.wirelessEfficiency * (input.wait + input.dock) / 60);
 });
 
 test('Charging respects free battery capacity, reserve, energy need and both dwell windows', () => {
-  const base = charging(initialInputs, sizing(initialInputs));
+  const base = charging(testInputs, sizing(testInputs));
   assert.deepEqual(base.groups.map(g => [Math.round(g.soc * 100), g.need]), [[55, 0], [35, 69], [15, 149]]);
   assert.equal(base.groups[0].energy, 0);
   assert.equal(base.groups[0].savedMinutes, 0);
@@ -76,36 +78,36 @@ test('Charging respects free battery capacity, reserve, energy need and both dwe
   close(demandFor(0.99, 500).need, 4);
   close(base.groups[1].wait, 14.7);
   close(base.groups[1].dock, 73.5);
-  const zeroWait = { ...initialInputs, wait: 0 };
+  const zeroWait = { ...testInputs, wait: 0 };
   const waitResult = charging(zeroWait, sizing(zeroWait));
   assert.equal(sizing(zeroWait).waitPlaces, 0);
   assert.ok(waitResult.groups.every(g => g.wait === 0));
   close(waitResult.energy, 49);
-  const zeroDwell = { ...initialInputs, wait: 0, dock: 0 };
+  const zeroDwell = { ...testInputs, wait: 0, dock: 0 };
   assert.equal(charging(zeroDwell, sizing(zeroDwell)).energy, 0);
   assert.equal(physicalCapacity(zeroDwell, sizing(zeroDwell)), null);
 });
 
 test('Fixed configuration stops service at the physical ceiling independently of target energy', () => {
-  const config = sizing(initialInputs);
-  const atCeiling = charging(initialInputs, config, 102);
+  const config = sizing(testInputs);
+  const atCeiling = charging(testInputs, config, 102);
   assert.equal(atCeiling.served, 102);
   close(atCeiling.dailyBatteryBudget, 8064);
-  assert.deepEqual(charging(initialInputs, config, 300), atCeiling);
-  const constrained = charging(initialInputs, { ...config, inputKW: 300 }, 300);
+  assert.deepEqual(charging(testInputs, config, 300), atCeiling);
+  const constrained = charging(testInputs, { ...config, inputKW: 300 }, 300);
   assert.equal(constrained.served, 102);
   close(constrained.dailyBatteryBudget, 4032);
   assert.ok(constrained.terminalEnergyKWh <= 300 * m.terminalHours * m.wirelessEfficiency * m.workDays + 1e-6);
 });
 
 test('Automatic configuration preserves the equipment estimate and energy per year', () => {
-  const config = sizing(initialInputs);
+  const config = sizing(testInputs);
   const costs = estimate(config);
   assert.equal(costs.blocks, 2);
   assert.equal(costs.inverters, 4_000_000);
   assert.equal(costs.capex, 17_300_000);
   assert.equal(costs.maintenance, 900_000);
-  close(charging(initialInputs, config).terminalEnergyKWh, 1_940_400);
+  close(charging(testInputs, config).terminalEnergyKWh, 1_940_400);
 });
 
 test('Demand, installed modules, grid, and numeric bounds hold across varied dwell lengths and non-round flows', () => {
@@ -135,7 +137,7 @@ test('Demand, installed modules, grid, and numeric bounds hold across varied dwe
 
 
 test('A 600 kW pilot shares power equally and counts covered routes and usable energy per visit', () => {
-  const input = { ...initialInputs, manualGrid: 600 };
+  const input = { ...testInputs, manualGrid: 600 };
   const pilot = charging(input, sizing(input));
   close(pilot.energy, 58.8);
   close(pilot.dailyBatteryBudget, 8064);
@@ -148,7 +150,7 @@ test('A 600 kW pilot shares power equally and counts covered routes and usable e
 });
 
 test('Both dwell windows can add charge without cutting off the last sessions at the arrival window', () => {
-  const pilot = { ...initialInputs, manualGrid: 600 };
+  const pilot = { ...testInputs, manualGrid: 600 };
   const briefWait = { ...pilot, wait: 1 };
   const longerDock = { ...pilot, dock: 45 };
   const short = charging(briefWait, sizing(briefWait));

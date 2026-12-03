@@ -36,7 +36,7 @@ export const freight = {
 
 export type TerminalInputs = { visits: number; wait: number; dock: number; manualGrid: number | null };
 export type Config = { waitPlaces: number; dockPlaces: number; inputKW: number };
-export const initialInputs: TerminalInputs = { visits: 100, wait: 7, dock: 35, manualGrid: null };
+export const initialInputs: TerminalInputs = { visits: 100, wait: 5, dock: 35, manualGrid: null };
 
 const m = freight;
 const epsilon = 1e-8;
