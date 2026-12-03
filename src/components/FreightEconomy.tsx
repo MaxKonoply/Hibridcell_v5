@@ -122,7 +122,7 @@ export function FreightEconomy() {
           <thead><tr><th scope="col">Заряд при прибытии</th><th scope="col">Доля</th><th scope="col">Нужно, кВт·ч</th><th scope="col">Получено, кВт·ч в среднем</th></tr></thead>
           <tbody>{s.groups.map(g => <tr key={g.label}>
             <th scope="row">{num(g.soc * 100)}% <span className="fe-charge-label">· {g.label}</span></th>
-            <td>{num(g.share * 100)}%</td><td>{num(g.need, 2)}</td>
+            <td>{num(g.share * 100, 1)}%</td><td>{num(g.need, 2)}</td>
             <td><span className="fe-table-value">{num(g.energy, 2)}<Formula label={'Подзарядка · ' + g.label} lines={[
               `Энергия на маршруте с резервом = ${m.nextKm} км × ${num(m.consumptionKWhKm, 1)} кВт·ч/км + ${m.batteryKWh} × ${num(m.reserveSOC, 2)} = ${num(g.routeKWh, 2)} кВт·ч.`,
               `Потребность = min(${num(g.freeKWh)} кВт·ч свободной ёмкости, max(0, ${num(g.routeKWh)} − ${num(g.arrivalKWh)})) = ${num(g.need)} кВт·ч.`,

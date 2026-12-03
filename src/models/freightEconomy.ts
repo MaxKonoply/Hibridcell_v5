@@ -2,7 +2,7 @@ export const freight = {
   batteryKWh: 400,
   consumptionKWhKm: 1.3,
   moduleKW: 150,
-  wirelessEfficiency: 0.83,
+  wirelessEfficiency: 0.84,
   wiredEfficiency: 0.95,
   wiredInputKW: 150,
   workDays: 330,
@@ -13,11 +13,11 @@ export const freight = {
   wiredStopMinutes: 8,
   reserveSOC: 0.1,
   socGroups: [
-    { label: 'Высокий заряд', offset: 0.2, share: 0.2 },
-    { label: 'Средний заряд', offset: 0, share: 0.6 },
-    { label: 'Низкий заряд', offset: -0.2, share: 0.2 },
+    { label: 'Высокий заряд', offset: 0.2, share: 1 / 3 },
+    { label: 'Средний заряд', offset: 0, share: 1 / 3 },
+    { label: 'Низкий заряд', offset: -0.2, share: 1 / 3 },
   ],
-  arrivalPattern: [0, 1, 2, 1, 1],
+  arrivalPattern: [0, 1, 2],
   equipment: {
     cabinet: 1_000_000,
     inverterPair: 2_000_000,
@@ -65,16 +65,16 @@ const categories = m.socGroups.map(group => {
   return { ...group, soc, ...demandFor(soc) };
 });
 
-export function sizing(input: TerminalInputs, automaticLimitKW: number = m.limits.grid) {
+export function sizing(input: TerminalInputs, scaledGridKW = 0) {
   const waitPlaces = Math.ceil(input.visits * input.wait / (effectiveHours * 60));
   const dockPlaces = Math.ceil(input.visits * input.dock / (effectiveHours * 60));
   const energyAtFullPower = m.moduleKW * m.wirelessEfficiency * (input.wait + input.dock) / 60;
   const plannedKWh = categories.reduce((sum, group) => sum + group.share * Math.min(group.target, energyAtFullPower), 0);
   const rawKW = input.visits * plannedKWh / (m.wirelessEfficiency * effectiveHours);
   const requiredKW = Math.ceil(rawKW / m.moduleKW) * m.moduleKW;
-  const availableKW = input.manualGrid ?? Math.min(requiredKW, automaticLimitKW);
+  const availableKW = input.manualGrid ?? Math.min(m.limits.grid, Math.max(requiredKW, scaledGridKW));
   const inputKW = Math.min(availableKW, (waitPlaces + dockPlaces) * m.moduleKW);
-  return { waitPlaces, dockPlaces, rawKW, requiredKW, availableKW, inputKW, plannedKWh, automaticLimitKW };
+  return { waitPlaces, dockPlaces, rawKW, requiredKW, availableKW, inputKW, plannedKWh, scaledGridKW };
 }
 
 type Session = {

@@ -14,8 +14,9 @@ const pilot = chainSite(chainPilotInput);
 export type ChargingAlternative = 'new' | 'existing';
 
 export const pilotTerms = {
-  gridRate: 8.89,
-  hybridRate: 14.30,
+  operatorGridRate: 8.50,
+  carrierGridRate: 9.50,
+  hybridRate: 14.10,
   visitsPerTruck: 5,
   wiredCapex: 15_240_000,
   wiredMaintenance: 450_000,
@@ -59,7 +60,7 @@ export function evaluateChain(alternative: ChargingAlternative = 'new', site = p
   const carrierReceivers = receiverCapex - operatorReceivers;
   const wiredCapex = usesCharging && alternative === 'new' ? terms.wiredCapex : 0;
   const annualRouteKWh = service.routeEnergy * service.served * freight.workDays;
-  const wiredEnergy = annualRouteKWh / freight.wiredEfficiency * terms.gridRate;
+  const wiredEnergy = annualRouteKWh / freight.wiredEfficiency * terms.carrierGridRate;
   const wiredMaintenance = usesCharging && alternative === 'new' ? terms.wiredMaintenance : 0;
   const comparisonAnnual = wiredEnergy + wiredMaintenance;
 
@@ -67,7 +68,7 @@ export function evaluateChain(alternative: ChargingAlternative = 'new', site = p
   const productiveMinutes = service.savedMinutes * terms.productiveShare;
   const loadedHours = annualVisits * productiveMinutes / 60;
   const extraMargin = loadedHours * terms.marginPerHour;
-  const operatorEnergy = annualKWh / freight.wirelessEfficiency * terms.gridRate;
+  const operatorEnergy = annualKWh / freight.wirelessEfficiency * terms.operatorGridRate;
   const operatorAnnual = costs.maintenance + costs.otherAnnual;
   const chargingRevenue = annualKWh * terms.hybridRate;
   const royalties = annualKWh * terms.royalty;
