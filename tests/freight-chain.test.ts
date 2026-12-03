@@ -28,8 +28,8 @@ test('Target pilot tracks all three NPVs and splits the installed receivers even
   close(result.totalNPV, 33_262_930.05);
 });
 
-test('Automatic power waits twenty visits before adding each 300 kW block', () => {
-  for (const [threshold, blocks] of [[70, 2], [120, 3], [170, 4], [220, 5], [270, 6], [320, 7]]) {
+test('Automatic power adds a third 300 kW block starting at 106 visits', () => {
+  for (const [threshold, blocks] of [[70, 2], [106, 3], [170, 4], [220, 5], [270, 6], [320, 7]]) {
     const below = chainSite({ ...chainPilotInput, visits: threshold - 1 });
     const at = chainSite({ ...chainPilotInput, visits: threshold });
     assert.equal(below.costs.blocks, blocks - 1);

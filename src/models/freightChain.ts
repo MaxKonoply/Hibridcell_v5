@@ -2,12 +2,11 @@ import { annuity, charging, estimate, freight, initialInputs, sizing, type Termi
 
 export const chainPilotInput = initialInputs;
 const pilotGridKW = 600;
-const visitsPerPowerBlock = 50;
-const expansionDelayVisits = 20;
+export const powerExpansionVisits = [70, 106, 170, 220, 270, 320] as const;
 
 export function chainSite(input: TerminalInputs) {
   const scaledGridKW = pilotGridKW * input.visits / chainPilotInput.visits;
-  const powerBlocks = Math.max(1, 1 + Math.floor((input.visits - expansionDelayVisits) / visitsPerPowerBlock));
+  const powerBlocks = 1 + powerExpansionVisits.filter(threshold => input.visits >= threshold).length;
   const installedGridKW = powerBlocks * freight.equipment.blockKW;
   const config = sizing(input, Math.min(scaledGridKW, installedGridKW));
   return { config, costs: estimate(config), service: charging(input, config) };
