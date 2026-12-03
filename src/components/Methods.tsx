@@ -3,7 +3,7 @@ import {ArrowUpRight,X} from 'lucide-react';
 import {sources} from '../data';
 import {DiagnosticComparison} from './Study';
 import {DEFAULT_DIAGNOSTIC} from '../models/diagnostics';
-import {chainPilotInput,chainSite,evaluateChain,pilotTerms,powerExpansionVisits} from '../models/freightChain';
+import {chainPilotInput,chainSite,evaluateChain,pilotTerms} from '../models/freightChain';
 import {freight} from '../models/freightEconomy';
 import {num,rub} from './freightFormulas';
 import './methodTypography.css';
@@ -351,7 +351,7 @@ export function Methods({close,initialTopic='power'}:{close:()=>void;initialTopi
      <p>При базовом потоке и действующей станции минимальный тариф оператора составляет около {num(freightForecast.operatorMinimumRate!,2)} ₽/кВт·ч. При целевой загрузке времени расчётный предел перевозчика — около {num(freightForecast.carrierMaximumRate!,2)} ₽/кВт·ч.</p>
      <p>Новая собственная станция оценена в {rub(pilotTerms.wiredCapex)}, её обслуживание — {rub(pilotTerms.wiredMaintenance)}/год. Для площадки HybridCell базовая смета составляет {rub(freightPilot.costs.capex)}. Шкафы и инверторы — {rub(freightPilot.costs.cabinets + freightPilot.costs.inverters)}, подключение — {rub(freightPilot.costs.connection)}, проектирование, испытания и резерв — {rub(freightPilot.costs.design)}. Из бюджета на места выделены дорожные модули по {rub(pilotTerms.modulePrice)}. Остаток этой статьи и чистая доплата относятся к работам монтажного партнёра у оператора. Доплата составляет {rub(pilotTerms.installationBase)} за первые {pilotTerms.installationIncludedModules} модулей и увеличивается на {rub(pilotTerms.installationExtraModule)} за каждый следующий.</p>
      <p>Бортовой приёмник стоит {rub(pilotTerms.receiverPrice)}, его установка — {rub(pilotTerms.receiverInstall)}. Затраты поровну делят оператор и перевозчик. Маржа {pilotTerms.equipmentMarginPercent}% применяется к дорожным модулям и приёмникам. ФОТ {rub(pilotTerms.payrollMonthly)}/мес. учтён за {pilotTerms.developmentMonths} месяца разработки и {pilotTerms.deploymentMonths} месяц внедрения в год 0. После запуска поддержка стоит {rub(pilotTerms.developerSupportAnnual)}/год.</p>
-     <p>Силовой комплект на {freight.equipment.blockKW} кВт рассчитан на 50 визитов в сутки при базовой подзарядке. В автоматическом режиме комплекты добавляются с {powerExpansionVisits.join(', ')} визитов в сутки. Расчётная мощность зависит от загрузки в пределах установленного оборудования.</p>
+     <p>В автоматическом режиме мощность масштабируется от {freightPilot.config.inputKW} кВт при {chainPilotInput.visits} визитах в сутки. Новый комплект добавляется, когда нужная мощность превышает суммарный номинал установленных комплектов по {freight.equipment.blockKW} кВт. При базовой длительности стоянки это соответствует порогам 51, 101, 151, 201, 251 и 301 визит.</p>
      <p>Цены оборудования и монтажа требуют коммерческих предложений. Для пилота также нужно подтвердить доступную мощность, энергию на счётчике и батареях, количество исключённых заездов и время, фактически занятое заказами.</p>
     </details>
     <h3>Экономика диагностики</h3>
